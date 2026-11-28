@@ -12,7 +12,7 @@ export type NeuralProvider = { id:string; provider:AiProvider; model:string; api
 export type NeuralRunner = (provider:NeuralProvider, question:string)=>Promise<string>;
 type ImportLog = {id:string;symbol:string;timeframe:string;requested:number;received:number;at:number;status:string;firstCandle?:string;lastCandle?:string;gapCount?:number;weekendGapCount?:number;missingCandles?:number;observedSpanMs?:number;expectedSpanMs?:number;weekendGapHours?:number;message?:string};
 type ChatMessage = {id:string;provider:string;model:string;question:string;answer:string;ms:number;error?:boolean;at:number;kind?:'ai'|'consensus'};
-const UI_STATE_KEY='tinchodoko.ai.neural.ui.v1';
+const UI_STATE_KEY='tinchodoko.ai.neural.ui.v1'; // fullscreen history/filter/trade controls
 const QUICK_QUESTIONS=['What trend is currently visible according to the imported data?','Is there enough confirmation for a BUY or SELL entry right now?','What is the current market bias: bullish, bearish, or sideways?','Are EMA20 and EMA50 confirming the same directional trend?','What does RSI indicate about current momentum and market condition?','What does ADX indicate about the current trend strength?','What is MACD indicating about momentum and possible direction?','Is there a breakout or rejection confirmed by the latest candles?','Are the Bollinger Bands indicating expansion, contraction, or consolidation?','What is the safest signal according to the complete imported data and why?'];
 
 const LOG_KEY='tinchodoko.market.import.log.v1';
@@ -362,8 +362,6 @@ const n=StyleSheet.create({
  filterRow:{flexDirection:'row',flexWrap:'wrap',gap:7},
  filterChip:{minHeight:34,borderWidth:1,borderColor:'#4a5362',borderRadius:8,backgroundColor:'#151a22',paddingHorizontal:11,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:5},
  filterChipSmall:{width:42,paddingHorizontal:0},filterChipSignal:{minWidth:58,paddingHorizontal:10},filterChipSignalText:{textAlign:'center',width:'100%'},
- filterChipSignal:{width:58,paddingHorizontal:0},
- filterChipSignalText:{width:58,textAlign:'center'},
  filterChipTimeframe:{width:47,paddingHorizontal:0},
  filterChipTimeframeText:{width:47,textAlign:'left',paddingLeft:10},
  filterChipProvider:{minWidth:42},
