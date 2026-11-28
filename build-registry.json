@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T19:28:36Z",
+  "generated_at": "2026-11-28T19:51:50Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -5357,6 +5357,43 @@
           "completed_at": "2026-11-28T19:26:03Z"
         }
       ]
+    },
+    {
+      "run_number": 308,
+      "run_id": 46182590555,
+      "status": "completed",
+      "conclusion": "failure",
+      "display_title": "fix(neural): narrow nullable consensus before confidence calculation",
+      "event": "push",
+      "branch": "main",
+      "sha": "c9923e39c6e0a5abfc0ee3e283f73855eac83db8",
+      "created_at": "2026-11-28T19:42:43Z",
+      "updated_at": "2026-11-28T19:43:27Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46182590555",
+      "failed_step": "TypeScript check",
+      "failed_steps": [
+        {
+          "job": "build",
+          "step": "TypeScript check",
+          "started_at": "2026-11-28T19:43:18Z",
+          "completed_at": "2026-11-28T19:43:21Z"
+        }
+      ]
+    },
+    {
+      "run_number": 309,
+      "run_id": 46182740084,
+      "status": "completed",
+      "conclusion": "success",
+      "display_title": "fix(neural): guard nullable consensus references",
+      "event": "push",
+      "branch": "main",
+      "sha": "3a13861fd07bb0d38538d6f4db03c3b337cafe2b",
+      "created_at": "2026-11-28T19:44:30Z",
+      "updated_at": "2026-11-28T19:50:10Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46182740084",
+      "failed_step": null,
+      "failed_steps": []
     }
   ]
 }
