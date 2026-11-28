@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T20:18:39Z",
+  "generated_at": "2026-11-28T20:20:19Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -5398,14 +5398,14 @@
     {
       "run_number": 310,
       "run_id": 46185466488,
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "cancelled",
       "display_title": "feat(openrouter): replace free model with GPT-6 Luna and increase com…",
       "event": "push",
       "branch": "main",
       "sha": "f903242c1651ddf1d8a8910fa312c68506f7da3e",
       "created_at": "2026-11-28T20:15:48Z",
-      "updated_at": "2026-11-28T20:15:51Z",
+      "updated_at": "2026-11-28T20:17:27Z",
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46185466488",
       "failed_step": null,
       "failed_steps": []
@@ -5428,17 +5428,24 @@
     {
       "run_number": 312,
       "run_id": 46185497893,
-      "status": "pending",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "failure",
       "display_title": "fix(neural): color signal cards and show consensus order in normal hi…",
       "event": "push",
       "branch": "main",
       "sha": "4e1b8ba8c15acb8f18ea7f084e9d4f56592ed1cb",
       "created_at": "2026-11-28T20:16:10Z",
-      "updated_at": "2026-11-28T20:16:11Z",
+      "updated_at": "2026-11-28T20:18:05Z",
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46185497893",
-      "failed_step": null,
-      "failed_steps": []
+      "failed_step": "TypeScript check",
+      "failed_steps": [
+        {
+          "job": "build",
+          "step": "TypeScript check",
+          "started_at": "2026-11-28T20:17:59Z",
+          "completed_at": "2026-11-28T20:18:00Z"
+        }
+      ]
     }
   ]
 }
