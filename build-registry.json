@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T04:58:17Z",
+  "generated_at": "2026-11-28T19:28:36Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -5283,6 +5283,80 @@
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46108700206",
       "failed_step": null,
       "failed_steps": []
+    },
+    {
+      "run_number": 304,
+      "run_id": 46181036945,
+      "status": "completed",
+      "conclusion": "failure",
+      "display_title": "feat(neural): improve fullscreen filters, signal colors and consensus…",
+      "event": "push",
+      "branch": "main",
+      "sha": "208b742fcc4baccd35f5b0d39d824adfb6c479be",
+      "created_at": "2026-11-28T19:24:46Z",
+      "updated_at": "2026-11-28T19:25:27Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46181036945",
+      "failed_step": "TypeScript check",
+      "failed_steps": [
+        {
+          "job": "build",
+          "step": "TypeScript check",
+          "started_at": "2026-11-28T19:25:19Z",
+          "completed_at": "2026-11-28T19:25:23Z"
+        }
+      ]
+    },
+    {
+      "run_number": 305,
+      "run_id": 46181038902,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "display_title": "feat(openrouter): replace unavailable Ling free model with DeepSeek a…",
+      "event": "push",
+      "branch": "main",
+      "sha": "190202dda26bbeb53c427ba61e38ceca11d9fd19",
+      "created_at": "2026-11-28T19:24:47Z",
+      "updated_at": "2026-11-28T19:24:51Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46181038902",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 306,
+      "run_id": 46181042398,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "display_title": "fix(market): disable auto update when no timeframe is selected",
+      "event": "push",
+      "branch": "main",
+      "sha": "776578d6784d06646845d0e1a308a3c99bb1fdf4",
+      "created_at": "2026-11-28T19:24:50Z",
+      "updated_at": "2026-11-28T19:25:01Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46181042398",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 307,
+      "run_id": 46181056408,
+      "status": "completed",
+      "conclusion": "failure",
+      "display_title": "chore(neural): consolidate final UI changes for APK build",
+      "event": "push",
+      "branch": "main",
+      "sha": "8b41d00aae6f2767e6e2a16963cb419cc3370514",
+      "created_at": "2026-11-28T19:25:00Z",
+      "updated_at": "2026-11-28T19:26:09Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46181056408",
+      "failed_step": "TypeScript check",
+      "failed_steps": [
+        {
+          "job": "build",
+          "step": "TypeScript check",
+          "started_at": "2026-11-28T19:26:00Z",
+          "completed_at": "2026-11-28T19:26:03Z"
+        }
+      ]
     }
   ]
 }
