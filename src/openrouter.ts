@@ -4,6 +4,8 @@ export const OPENROUTER_TEXT_MODELS = [
   { id: 'deepseek/deepseek-v4.1-flash-1017', name: 'DeepSeek V4.1 Flash 1017' },
   { id: 'anthropic/claude-sonnet-5.5', name: 'Claude Sonnet 5.5' },
   { id: 'openai/gpt-6-luna', name: 'GPT-6 Luna' },
+  { id: 'baidu/ernie-5.5-flash-preview:free', name: 'ERNIE 5.5 Flash Preview' },
+  { id: 'liquid/lfm-3-1.7b:free', name: 'LFM3-1.7B' },
 ] as const;
 
 export const DEFAULT_OPENROUTER_MODEL = OPENROUTER_TEXT_MODELS[0].id;
