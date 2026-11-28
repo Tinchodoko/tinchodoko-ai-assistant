@@ -261,12 +261,23 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
       <View style={n.filterRow}>{(['GROQ','GEMINI','NVIDIA','CLOUDFLARE','OPENROUTER','TS'] as string[]).map(provider=><Pressable key={provider} onPress={()=>toggleConversationProvider(provider)} style={[n.filterChip,n.filterChipProvider,conversationProviders.includes(provider)&&n.filterChipActive]}>{provider!=='TS'&&<Image source={providerAsset(provider.toLowerCase() as AiProvider)} style={n.filterProviderIcon} resizeMode="contain" />}<Text style={[n.filterChipText,conversationProviders.includes(provider)&&n.filterChipTextActive]}>{provider==='GROQ'?'G':provider==='GEMINI'?'G':provider==='NVIDIA'?'N':provider==='CLOUDFLARE'?'C':provider==='OPENROUTER'?'O':'TS'}</Text></Pressable>)}</View>
       <Pressable onPress={clearConversationFilters} style={n.clearFilterButton}><Text style={n.clearFilterText}>ELIMINAR TODOS LOS FILTROS</Text></Pressable>
     </View>}
-    {historyExpanded&&(filteredMessages.length===0?<Text style={n.empty}>No hay conversaciones que coincidan con los filtros.</Text>:filteredMessages.map(m=><View key={m.id} style={[n.message,m.error&&n.messageError]}>
+    {historyExpanded&&(filteredMessages.length===0?<Text style={n.empty}>No hay conversaciones que coincidan con los filtros.</Text>:filteredMessages.map(m=>{const signal=m.kind==='consensus'?'CONSENSUS':messageSignal(m);return <View key={m.id} style={[n.message,m.error&&n.messageError,signal==='BUY'&&n.messageBuy,signal==='SELL'&&n.messageSell,signal==='WAIT'&&n.messageWait,signal==='CONSENSUS'&&n.messageConsensus]}>
       <View style={n.messageHead}><Text style={n.providerName}>{m.provider}</Text><Text style={n.latency}>{m.ms} ms · {(m.ms/1000).toFixed(2)} s</Text></View>
       <View style={n.chatBubble}><View style={n.bubbleHead}><Text style={n.bubbleLabel}>Tinchodoko · {safeDate(m.at)}</Text><Pressable onPress={()=>void copyText(`Tinchodoko · ${safeDate(m.at)}\\n\\nPregunta\\n${m.question}`)}><Text style={n.clip}>⌇</Text></Pressable></View><Text style={n.question}>{m.question}</Text></View>
       <View style={[n.chatBubble,n.answerBubble]}><View style={n.bubbleHead}><Text style={n.bubbleLabel}>{m.provider} · {m.model} · {safeDate(m.at)}</Text><Pressable onPress={()=>void copyText(`${m.provider} · ${m.model} · ${safeDate(m.at)}\\n\\nResponse time: ${m.ms} ms (${(m.ms/1000).toFixed(2)} s)\\n\\n${m.answer}`)}><Text style={n.clip}>⌇</Text></Pressable></View><Text style={n.answer}>{m.answer}</Text></View>
     </View>))}
     {historyExpanded&&messages.length>0&&<Pressable onPress={()=>void copyGroup(messages[messages.length-1].question)} style={n.copyAllButton}><Text style={n.copyAllIcon}>⌇</Text><Text style={n.copyAllText}>COPIAR RESPUESTAS DE LA ÚLTIMA CONSULTA</Text></Pressable>}
+    {tradeVisible&&latestConsensusData&&latestConsensus&&<View style={n.tradeCard}>
+     <View style={n.tradeHeader}><Text style={n.tradeTitle}>ORDEN LIMIT · {latestConsensusData.signal}</Text><Text style={n.tradePair}>{latestConsensusData.pair}</Text></View>
+     <View style={n.confidenceRow}><Text style={n.confidenceLabel}>CONSENSO {latestConsensusData.signal}</Text><View style={n.confidenceBars}>{Array.from({length:latestAgentResults.length},(_,i)=><View key={i} style={[n.confidenceBar,i<latestAgentResults.filter(x=>x.parsed.signal===latestConsensusData.signal).length?n.confidenceGreen:n.confidenceOrange]}/>)}</View><Text style={n.confidenceValue}>{latestAgentResults.filter(x=>x.parsed.signal===latestConsensusData.signal).length+'/'+latestAgentResults.length}</Text></View>
+     <View style={n.tradeFields}>
+      <View style={n.tradeField}><Text style={n.tradeLabel}>ENTRADA</Text><TextInput value={tradeEntry} onChangeText={setTradeEntry} keyboardType="decimal-pad" style={n.tradeInput}/></View>
+      <View style={n.tradeField}><Text style={n.tradeLabel}>TP</Text><TextInput value={tradeTp} onChangeText={setTradeTp} keyboardType="decimal-pad" style={n.tradeInput}/></View>
+      <View style={n.tradeField}><Text style={n.tradeLabel}>SL</Text><TextInput value={tradeSl} onChangeText={setTradeSl} keyboardType="decimal-pad" style={n.tradeInput}/></View>
+      <View style={n.tradeField}><Text style={n.tradeLabel}>LOTES</Text><TextInput value={tradeVolume} onChangeText={setTradeVolume} keyboardType="decimal-pad" style={n.tradeInput}/></View>
+     </View>
+     <View style={n.tradeButtons}><Pressable onPress={()=>setTradeDismissedConsensusId(latestConsensus?.id??null)} style={n.tradeCancel}><Text style={n.tradeCancelText}>CANCELAR</Text></Pressable><Pressable disabled={tradeSubmitting} onPress={()=>void confirmConsensusLimitOrder()} style={[n.tradeConfirm,tradeSubmitting&&{opacity:.5}]}>{tradeSubmitting?<ActivityIndicator color="#0b0e13"/>:<Text style={n.tradeConfirmText}>CONFIRMAR</Text>}</Pressable></View>
+    </View>}
    </View>
 
    <View style={n.questionBox}>
@@ -307,7 +318,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
     </View>
    </View>}
    <ScrollView style={n.fullscreenScroll} contentContainerStyle={n.fullscreenContent}>
-    {filteredMessages.length===0?<Text style={n.empty}>No hay conversaciones que coincidan con los filtros.</Text>:filteredMessages.map(m=><View key={m.id} style={[n.message,m.error&&n.messageError]}>
+    {filteredMessages.length===0?<Text style={n.empty}>No hay conversaciones que coincidan con los filtros.</Text>:filteredMessages.map(m=>{const signal=m.kind==='consensus'?'CONSENSUS':messageSignal(m);return <View key={m.id} style={[n.message,m.error&&n.messageError,signal==='BUY'&&n.messageBuy,signal==='SELL'&&n.messageSell,signal==='WAIT'&&n.messageWait,signal==='CONSENSUS'&&n.messageConsensus]}>
      <View style={n.messageHead}><Text style={n.providerName}>{m.provider}</Text><Text style={n.latency}>{m.ms} ms · {(m.ms/1000).toFixed(2)} s</Text></View>
      <View style={n.chatBubble}><View style={n.bubbleHead}><Text style={n.bubbleLabel}>Tinchodoko · {safeDate(m.at)}</Text><Pressable onPress={()=>void copyText(`Tinchodoko · ${safeDate(m.at)}\n\nPregunta\n${m.question}`)}><Text style={n.clip}>⌇</Text></Pressable></View><Text style={n.question}>{m.question}</Text></View>
      <View style={[n.chatBubble,n.answerBubble]}><View style={n.bubbleHead}><Text style={n.bubbleLabel}>{m.provider} · {m.model} · {safeDate(m.at)}</Text><Pressable onPress={()=>void copyText(`${m.provider} · ${m.model} · ${safeDate(m.at)}\n\nResponse time: ${m.ms} ms (${(m.ms/1000).toFixed(2)} s)\n\n${m.answer}`)}><Text style={n.clip}>⌇</Text></Pressable></View><Text style={n.answer}>{m.answer}</Text></View>
