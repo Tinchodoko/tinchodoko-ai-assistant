@@ -1525,7 +1525,8 @@ export default function App() {
             <Text style={s.aiResultLabel}>RESPUESTA</Text><Text style={s.aiResultText}>{card.answer?(`${providerLabel(card.provider)} - (${selected?.name??card.model})\n`+card.answer):'—'}</Text>
           </View>
         </View>
-        </>};
+        </>}
+        </View>;
       })}
       </ScrollView>
     </View>
