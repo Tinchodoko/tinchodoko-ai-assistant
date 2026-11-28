@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T19:51:50Z",
+  "generated_at": "2026-11-28T20:18:39Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -5392,6 +5392,51 @@
       "created_at": "2026-11-28T19:44:30Z",
       "updated_at": "2026-11-28T19:50:10Z",
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46182740084",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 310,
+      "run_id": 46185466488,
+      "status": "in_progress",
+      "conclusion": null,
+      "display_title": "feat(openrouter): replace free model with GPT-6 Luna and increase com…",
+      "event": "push",
+      "branch": "main",
+      "sha": "f903242c1651ddf1d8a8910fa312c68506f7da3e",
+      "created_at": "2026-11-28T20:15:48Z",
+      "updated_at": "2026-11-28T20:15:51Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46185466488",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 311,
+      "run_id": 46185468644,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "display_title": "feat(groq): add MiniMax Muse Spark and GPT OSS Safeguard models",
+      "event": "push",
+      "branch": "main",
+      "sha": "1a8a0f8dc788b475802ae1629ab64ceec9cea53d",
+      "created_at": "2026-11-28T20:15:49Z",
+      "updated_at": "2026-11-28T20:16:11Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46185468644",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 312,
+      "run_id": 46185497893,
+      "status": "pending",
+      "conclusion": null,
+      "display_title": "fix(neural): color signal cards and show consensus order in normal hi…",
+      "event": "push",
+      "branch": "main",
+      "sha": "4e1b8ba8c15acb8f18ea7f084e9d4f56592ed1cb",
+      "created_at": "2026-11-28T20:16:10Z",
+      "updated_at": "2026-11-28T20:16:11Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46185497893",
       "failed_step": null,
       "failed_steps": []
     }
