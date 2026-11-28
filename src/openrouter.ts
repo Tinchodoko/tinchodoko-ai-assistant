@@ -1,9 +1,9 @@
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1';
 
 export const OPENROUTER_TEXT_MODELS = [
-  { id: 'deepseek/deepseek-v4.1-flash-1017:free', name: 'DeepSeek V4.1 Flash 1017 · FREE' },
-  { id: 'deepseek/deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash' },
+  { id: 'deepseek/deepseek-v4.1-flash-1017', name: 'DeepSeek V4.1 Flash 1017' },
   { id: 'anthropic/claude-sonnet-5.5', name: 'Claude Sonnet 5.5' },
+  { id: 'openai/gpt-6-luna', name: 'GPT-6 Luna' },
 ] as const;
 
 export const DEFAULT_OPENROUTER_MODEL = OPENROUTER_TEXT_MODELS[0].id;
@@ -89,7 +89,7 @@ export async function askOpenRouter(
       { role: 'user', content: question },
     ],
     temperature: 0.1,
-    max_completion_tokens: 768,
+    max_completion_tokens: 2048,
     stream: false,
     response_format: { type: 'json_object' },
     provider: { allow_fallbacks: true, sort: 'throughput' },
