@@ -80,7 +80,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  const [instructionsExpanded,setInstructionsExpanded]=useState(true);
  const [instructionsEditorOpen,setInstructionsEditorOpen]=useState(false);
  const [instructionsDraft,setInstructionsDraft]=useState(DEFAULT_INSTRUCTIONS);
- const [settingsOpen,setSettingsOpen]=useState(false);
+ const [providersExpanded,setProvidersExpanded]=useState(true);
  const [activeIds,setActiveIds]=useState<string[]>([]);
  const [messages,setMessages]=useState<ChatMessage[]>([]);
  const [question,setQuestion]=useState('');
@@ -93,7 +93,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  const [historyExpanded,setHistoryExpanded]=useState(true);
  const [historyFullscreen,setHistoryFullscreen]=useState(false);
  const [importsExpanded,setImportsExpanded]=useState(true);
- const [suggestionsOpen,setSuggestionsOpen]=useState(false);
+ const [suggestionsOpen,setSuggestionsOpen]=useState(false);\n const [importSelectionLoading,setImportSelectionLoading]=useState(false);
  const [uiLoaded,setUiLoaded]=useState(false);
  const [refreshingImports,setRefreshingImports]=useState<Record<string,'loading'|'success'|'error'>>({});
  const [importFilterOpen,setImportFilterOpen]=useState(false);
@@ -134,7 +134,9 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  const activeProviders=effectiveProviders.filter(p=>activeIds.includes(p.id));
  function toggleProvider(id:string){setActiveIds(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);}
  function toggleConversationFilter(){setConversationFilterOpen(v=>{const next=!v;if(next)setSuggestionsOpen(false);return next;});}
- function toggleSuggestions(){setSuggestionsOpen(v=>{const next=!v;if(next){setConversationFilterOpen(false);setImportsExpanded(false);}return next;});}
+ function toggleSuggestions(){setSuggestionsOpen(v=>{const next=!v;if(next){setConversationFilterOpen(false);setImportsExpanded(false);setImportPickerOpen(false);}return next;});}
+ function selectImportedMarket(item:ImportLog){setImportSelectionLoading(true);setImportPickerOpen(false);setTimeout(()=>{setAnalysisImport(item);setImportSelectionLoading(false);},250);}
+ function clearImportedMarket(){setAnalysisImport(null);setImportPickerOpen(false);setImportSelectionLoading(false);}
  function toggleImportsHistory(){setImportsExpanded(v=>{const next=!v;if(next){setSuggestionsOpen(false);setConversationFilterOpen(false);}return next;});}
  const availableImportPairs=useMemo(()=>Array.from(new Set(imports.map(x=>x.symbol))),[imports]);
  const availableImportTimeframes=useMemo(()=>Array.from(new Set(imports.map(x=>x.timeframe))),[imports]);
@@ -238,14 +240,21 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  return <><ScrollView contentContainerStyle={n.content} onScrollBeginDrag={()=>{if(importPickerOpen)setImportPickerOpen(false);}}>
    <View style={n.neuralHeader}>
     <View style={n.titleRow}><Image source={require('../assets/neurona.png')} style={n.neuronLogo} resizeMode="contain"/><Text style={n.title}>ANÁLISIS DE ASISTENTES</Text></View>
-    <View style={n.headerActions}><Pressable onPress={()=>setSettingsOpen(v=>!v)} style={n.gear}><Text style={n.gearText}>⚙</Text></Pressable></View>
+    <View style={n.headerActions} />
    </View>
 
-   {settingsOpen&&<View style={n.settingsCard}><Text style={n.settingsTitle}>PROVEEDORES</Text><Text style={n.settingsSub}>Activá o desactivá los proveedores que participarán del análisis.</Text><View style={n.providerGrid}>
-    {effectiveProviders.map((p,index)=><Pressable key={p.id} onPress={()=>toggleProvider(p.id)} style={[n.providerSquare,{borderColor:statusColor(p.status,activeIds.includes(p.id)),backgroundColor:p.status==='online'&&activeIds.includes(p.id)?'rgba(40,209,124,0.16)':'#0f131a'}]}>
-      <Text style={n.providerNumber}>{index+1}</Text><Image source={providerAsset(p.provider)} style={n.providerLogo} resizeMode="contain"/><Text style={[n.providerInitial,{color:statusColor(p.status,activeIds.includes(p.id))}]}>{initials(p.provider)}</Text>
-    </Pressable>)}
-   </View></View>}
+   <View style={n.panel}>
+    <Pressable onPress={()=>setProvidersExpanded(v=>!v)} style={n.panelHeaderToggle}>
+     <Text style={n.arrow}>{providersExpanded?'▲':'▼'}</Text>
+     <Text style={n.panelTitle}>PROVEEDORES</Text>
+     <Text style={n.historyCount}>{activeProviders.length}/{effectiveProviders.length}</Text>
+    </Pressable>
+    {providersExpanded&&<View style={n.providerGrid}>
+     {effectiveProviders.map((p,index)=><Pressable key={p.id} onPress={()=>toggleProvider(p.id)} style={[n.providerSquare,{borderColor:statusColor(p.status,activeIds.includes(p.id)),backgroundColor:p.status==='online'&&activeIds.includes(p.id)?'rgba(40,209,124,0.16)':'#0f131a'}]}>
+       <Text style={n.providerNumber}>{index+1}</Text><Image source={providerAsset(p.provider)} style={n.providerLogo} resizeMode="contain"/><Text style={[n.providerInitial,{color:statusColor(p.status,activeIds.includes(p.id))}]}>{initials(p.provider)}</Text>
+     </Pressable>)}
+    </View>}
+   </View>
 
    <View style={n.panel}><View style={n.panelHeader}><Pressable onPress={()=>setInstructionsExpanded(v=>!v)} style={n.panelHeaderToggle}><Text style={n.arrow}>{instructionsExpanded?'▲':'▼'}</Text><Text style={n.panelTitle}>INSTRUCCIONES</Text></Pressable><Pressable onPress={()=>{setInstructionsDraft(instructions);setInstructionsEditorOpen(true);}} style={n.editInstructionsButton}><Text style={n.editInstructionsIcon}>✎</Text></Pressable></View>{instructionsExpanded&&<Text style={n.instructionsReadOnly}>{instructions}</Text>}</View>
 
@@ -281,11 +290,13 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
    </View>
 
    <View style={n.questionBox}>
-    <Text style={n.panelTitle}>ANALIZAR DATOS</Text>
-    <Pressable onPress={()=>setImportPickerOpen(v=>!v)} style={n.importSelector}><Text style={n.importSelected}>{analysisImport?.symbol&&analysisImport?.timeframe?analysisImport.symbol+' · '+analysisImport.timeframe:'Seleccionar par y timeframe importado'}</Text><Text style={n.importArrow}>{importPickerOpen?'▲':'▼'}</Text></Pressable>
-    {importPickerOpen&&<ScrollView style={n.importOptions} contentContainerStyle={n.importOptionsContent} nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>{imports.map(item=><Pressable key={item.id} onPress={()=>{setAnalysisImport(item);setImportPickerOpen(false);}} style={[n.importOption,analysisImport?.id===item.id&&n.importOptionSelected]}><Text style={n.importPair}>{item.symbol}</Text><Text style={n.importTf}>{item.timeframe}</Text><Text style={n.importMeta}>{item.received} velas</Text></Pressable>)}</ScrollView>}
-    <View style={n.questionActions}><TextInput value={question} onChangeText={setQuestion} multiline placeholder="Ej.: What trend is currently visible according to the imported data?" placeholderTextColor="#6f7785" style={n.questionInput}/><Pressable onPress={toggleSuggestions} style={n.ideaButton}><Text style={n.ideaIcon}>💡</Text></Pressable><Pressable disabled={busy||!analysisImport} onPress={()=>void ask()} style={[n.askButton,(busy||!analysisImport)&&{opacity:.5}]}>{busy?<ActivityIndicator color="#0b0e13"/>:<Text style={n.askText}>CONSULTAR</Text>}</Pressable></View>
-    {suggestionsOpen&&<View style={n.suggestionsCard}>{QUICK_QUESTIONS.map((item,index)=><Pressable key={item} onPress={()=>{setQuestion(item);setSuggestionsOpen(false);}} style={n.suggestionRow}><Text style={n.suggestionNumber}>{index+1}</Text><Text style={n.suggestionText}>{item}</Text></Pressable>)}</View>}
+    <View style={n.analysisTitleRow}><Text style={n.panelTitle}>ANALIZAR DATOS</Text><Pressable onPress={toggleSuggestions} style={n.ideaButton}><Text style={n.ideaIcon}>💡</Text></Pressable></View>
+    <Pressable onPress={()=>analysisImport?clearImportedMarket():setImportPickerOpen(true)} style={[n.importSelector,analysisImport&&n.importSelectorLoaded,importSelectionLoading&&n.importSelectorLoading]}>
+      <Text style={[n.importSelected,analysisImport&&n.importSelectedLoaded,importSelectionLoading&&n.importSelectedLoading]}>{importSelectionLoading?'Cargando par...':analysisImport?analysisImport.symbol+' · '+analysisImport.timeframe:'Seleccionar par y timeframe importado'}</Text>
+      <Text style={[n.importArrow,analysisImport&&n.importArrowLoaded]}>{analysisImport?'✕':importSelectionLoading?'⟳':'▼'}</Text>
+    </Pressable>
+    <View style={n.questionInputContainer}><TextInput value={question} onChangeText={setQuestion} multiline placeholder="Ej.: What trend is currently visible according to the imported data?" placeholderTextColor="#6f7785" style={n.questionInput}/></View>
+    <Pressable disabled={busy||!analysisImport} onPress={()=>void ask()} style={[n.askButton,n.askButtonFull,(busy||!analysisImport)&&{opacity:.5}]}>{busy?<ActivityIndicator color="#0b0e13"/>:<Text style={n.askText}>CONSULTAR</Text>}</Pressable>
    </View>
 
    <View style={n.panel}>
@@ -336,14 +347,46 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
      <View style={n.tradeButtons}><Pressable onPress={()=>setTradeDismissedConsensusId(latestConsensus?.id??null)} style={n.tradeCancel}><Text style={n.tradeCancelText}>CANCELAR</Text></Pressable><Pressable disabled={tradeSubmitting} onPress={()=>void confirmConsensusLimitOrder()} style={[n.tradeConfirm,tradeSubmitting&&{opacity:.5}]}>{tradeSubmitting?<ActivityIndicator color="#0b0e13"/>:<Text style={n.tradeConfirmText}>CONFIRMAR</Text>}</Pressable></View>
     </View>}
     <View style={n.fullscreenQuestionBox}>
-     <Text style={n.panelTitle}>ANALIZAR DATOS</Text>
+     <View style={n.analysisTitleRow}><Text style={n.panelTitle}>ANALIZAR DATOS</Text><Pressable onPress={toggleSuggestions} style={n.ideaButton}><Text style={n.ideaIcon}>💡</Text></Pressable></View>
      <TextInput value={question} onChangeText={setQuestion} multiline placeholder="Ej.: What trend is currently visible according to the imported data?" placeholderTextColor="#6f7785" style={n.fullscreenQuestionInput}/>
-     <View style={n.fullscreenButtons}><Pressable onPress={()=>setSuggestionsOpen(v=>!v)} style={n.ideaButton}><Text style={n.ideaIcon}>💡</Text></Pressable><Pressable disabled={busy||!analysisImport} onPress={()=>void ask()} style={[n.askButton,(busy||!analysisImport)&&{opacity:.5}]}>{busy?<ActivityIndicator color="#0b0e13"/>:<Text style={n.askText}>CONSULTAR</Text>}</Pressable></View>
-     <Pressable onPress={()=>setImportPickerOpen(v=>!v)} style={n.importSelector}><Text style={n.importSelected}>{analysisImport?analysisImport.symbol+' · '+analysisImport.timeframe:'Seleccionar par y timeframe importado'}</Text><Text style={n.importArrow}>{importPickerOpen?'▲':'▼'}</Text></Pressable>
-     {importPickerOpen&&<ScrollView style={n.importOptions} contentContainerStyle={n.importOptionsContent} nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>{imports.map(item=><Pressable key={item.id} onPress={()=>{setAnalysisImport(item);setImportPickerOpen(false);}} style={[n.importOption,analysisImport?.id===item.id&&n.importOptionSelected]}><Text style={n.importPair}>{item.symbol}</Text><Text style={n.importTf}>{item.timeframe}</Text><Text style={n.importMeta}>{item.received} velas</Text></Pressable>)}</ScrollView>}
-     {suggestionsOpen&&<View style={n.suggestionsCard}>{QUICK_QUESTIONS.map((item,index)=><Pressable key={item} onPress={()=>{setQuestion(item);setSuggestionsOpen(false);}} style={n.suggestionRow}><Text style={n.suggestionNumber}>{index+1}</Text><Text style={n.suggestionText}>{item}</Text></Pressable>)}</View>}
+     <Pressable disabled={busy||!analysisImport} onPress={()=>void ask()} style={[n.askButton,n.askButtonFull,(busy||!analysisImport)&&{opacity:.5}]}>{busy?<ActivityIndicator color="#0b0e13"/>:<Text style={n.askText}>CONSULTAR</Text>}</Pressable>
+     <Pressable onPress={()=>analysisImport?clearImportedMarket():setImportPickerOpen(true)} style={[n.importSelector,analysisImport&&n.importSelectorLoaded,importSelectionLoading&&n.importSelectorLoading]}>
+      <Text style={[n.importSelected,analysisImport&&n.importSelectedLoaded,importSelectionLoading&&n.importSelectedLoading]}>{importSelectionLoading?'Cargando par...':analysisImport?analysisImport.symbol+' · '+analysisImport.timeframe:'Seleccionar par y timeframe importado'}</Text>
+      <Text style={[n.importArrow,analysisImport&&n.importArrowLoaded]}>{analysisImport?'✕':importSelectionLoading?'⟳':'▼'}</Text>
+     </Pressable>
+    <View style={n.panel}>
+     <Pressable onPress={()=>setProvidersExpanded(v=>!v)} style={n.panelHeaderToggle}>
+      <Text style={n.arrow}>{providersExpanded?'▲':'▼'}</Text>
+      <Text style={n.panelTitle}>PROVEEDORES</Text>
+      <Text style={n.historyCount}>{activeProviders.length}/{effectiveProviders.length}</Text>
+     </Pressable>
+     {providersExpanded&&<View style={n.providerGrid}>
+      {effectiveProviders.map((p,index)=><Pressable key={p.id} onPress={()=>toggleProvider(p.id)} style={[n.providerSquare,{borderColor:statusColor(p.status,activeIds.includes(p.id)),backgroundColor:p.status==='online'&&activeIds.includes(p.id)?'rgba(40,209,124,0.16)':'#0f131a'}]}>
+        <Text style={n.providerNumber}>{index+1}</Text><Image source={providerAsset(p.provider)} style={n.providerLogo} resizeMode="contain"/><Text style={[n.providerInitial,{color:statusColor(p.status,activeIds.includes(p.id))}]}>{initials(p.provider)}</Text>
+      </Pressable>)}
+     </View>}
     </View>
    </ScrollView>
+  </View>
+ </Modal>
+ <Modal visible={suggestionsOpen} transparent animationType="fade" onRequestClose={()=>setSuggestionsOpen(false)}>
+  <View style={n.popupBackdrop}>
+   <View style={n.popupCard}>
+    <View style={n.popupHeader}><Text style={n.popupTitle}>IDEAS</Text><Pressable onPress={()=>setSuggestionsOpen(false)} style={n.popupClose}><Text style={n.popupCloseText}>✕</Text></Pressable></View>
+    <ScrollView style={n.popupScroll} contentContainerStyle={n.popupContent}>
+     {QUICK_QUESTIONS.map((item,index)=><Pressable key={item} onPress={()=>{setQuestion(item);setSuggestionsOpen(false);}} style={n.suggestionRow}><Text style={n.suggestionNumber}>{index+1}</Text><Text style={n.suggestionText}>{item}</Text></Pressable>)}
+    </ScrollView>
+   </View>
+  </View>
+ </Modal>
+ <Modal visible={importPickerOpen} transparent animationType="fade" onRequestClose={()=>setImportPickerOpen(false)}>
+  <View style={n.popupBackdrop}>
+   <View style={n.popupCard}>
+    <View style={n.popupHeader}><Text style={n.popupTitle}>SELECCIONAR PAR Y TIMEFRAME</Text><Pressable onPress={()=>setImportPickerOpen(false)} style={n.popupClose}><Text style={n.popupCloseText}>✕</Text></Pressable></View>
+    <ScrollView style={n.popupScroll} contentContainerStyle={n.popupContent}>
+     {imports.map(item=><Pressable key={item.id} onPress={()=>selectImportedMarket(item)} style={[n.importOption,analysisImport?.id===item.id&&n.importOptionSelected]}><Text style={n.importPair}>{item.symbol}</Text><Text style={n.importTf}>{item.timeframe}</Text><Text style={n.importMeta}>{item.received} velas</Text></Pressable>)}
+    </ScrollView>
+   </View>
   </View>
  </Modal>
  <Modal visible={instructionsEditorOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={()=>Alert.alert('CANCELAR EDICIÓN','¿Realmente desea cancelar? Cualquier cambio realizado se perderá.',[{text:'NO',style:'cancel'},{text:'SÍ, CANCELAR',style:'destructive',onPress:()=>setInstructionsEditorOpen(false)}])}>
@@ -383,6 +426,6 @@ const n=StyleSheet.create({
  clearFilterButton:{minHeight:36,borderWidth:1,borderColor:'#3b4350',borderRadius:8,alignItems:'center',justifyContent:'center',backgroundColor:'#0f131a',marginTop:2},
  clearFilterText:{color:'#dce1e9',fontSize:10,fontWeight:'900'},
  copyAllButton:{minHeight:44,borderWidth:1,borderColor:'#3b4350',borderRadius:9,backgroundColor:'#0f131a',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8},copyAllIcon:{color:'#fff',fontSize:18,fontWeight:'900'},copyAllText:{color:'#fff',fontSize:11,fontWeight:'900'},
- questionBox:{backgroundColor:'#151a22',borderWidth:1,borderColor:'#2b323e',borderRadius:13,padding:12,gap:10},questionActions:{flexDirection:'row',alignItems:'stretch',gap:7},ideaButton:{width:48,minHeight:70,borderWidth:1,borderColor:'#3b4350',borderRadius:9,backgroundColor:'#0f131a',alignItems:'center',justifyContent:'center'},ideaIcon:{fontSize:22},suggestionsCard:{borderWidth:1,borderColor:'#3b4350',borderRadius:9,backgroundColor:'#0f131a',overflow:'hidden'},suggestionRow:{minHeight:44,borderBottomWidth:1,borderBottomColor:'#252c37',flexDirection:'row',alignItems:'center',paddingHorizontal:10,gap:10},suggestionNumber:{color:'#28d17c',fontSize:11,fontWeight:'900',width:18,textAlign:'center'},suggestionText:{color:'#fff',fontSize:12,flex:1,lineHeight:17},importSelector:{minHeight:48,borderWidth:1,borderColor:'#3b4350',borderRadius:9,backgroundColor:'#0f131a',paddingHorizontal:12,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},importSelected:{color:'#fff',fontSize:12,fontWeight:'800',flex:1},importArrow:{color:'#fff',fontSize:24},importOptions:{maxHeight:300},importOptionsContent:{gap:6,paddingVertical:2},importOption:{minHeight:44,borderWidth:1,borderColor:'#303744',borderRadius:9,backgroundColor:'#0f131a',paddingHorizontal:12,flexDirection:'row',alignItems:'center',gap:10},importOptionSelected:{borderColor:'#28d17c',backgroundColor:'rgba(40,209,124,0.10)'},questionInput:{minHeight:70,maxHeight:180,flex:1,color:'#fff',backgroundColor:'#0f131a',borderWidth:1,borderColor:'#3b4350',borderRadius:9,padding:12,textAlignVertical:'top'},askButton:{width:92,minHeight:48,borderRadius:9,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',paddingHorizontal:6},askText:{color:'#0b0e13',fontWeight:'900',fontSize:10,letterSpacing:-0.2,textAlign:'center'},
+ questionBox:{backgroundColor:'#151a22',borderWidth:1,borderColor:'#2b323e',borderRadius:13,padding:12,gap:10},questionActions:{flexDirection:'row',alignItems:'stretch',gap:7},analysisTitleRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},ideaButton:{width:48,height:38,borderWidth:1,borderColor:'#3b4350',borderRadius:9,backgroundColor:'#0f131a',alignItems:'center',justifyContent:'center'},ideaIcon:{fontSize:22},suggestionsCard:{borderWidth:1,borderColor:'#3b4350',borderRadius:9,backgroundColor:'#0f131a',overflow:'hidden'},suggestionRow:{minHeight:44,borderBottomWidth:1,borderBottomColor:'#252c37',flexDirection:'row',alignItems:'center',paddingHorizontal:10,gap:10},suggestionNumber:{color:'#28d17c',fontSize:11,fontWeight:'900',width:18,textAlign:'center'},suggestionText:{color:'#fff',fontSize:12,flex:1,lineHeight:17},importSelector:{minHeight:48,borderWidth:1,borderColor:'#3b4350',borderRadius:9,backgroundColor:'#0f131a',paddingHorizontal:12,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},importSelectorLoaded:{borderColor:'#28d17c',backgroundColor:'rgba(40,209,124,0.10)'},importSelectorLoading:{borderColor:'#f0a429',backgroundColor:'rgba(240,164,41,0.10)'},importSelected:{color:'#fff',fontSize:12,fontWeight:'800',flex:1},importSelectedLoaded:{color:'#28d17c'},importSelectedLoading:{color:'#f0a429'},importArrow:{color:'#fff',fontSize:24},importArrowLoaded:{color:'#e05252'},importOptions:{maxHeight:300},importOptionsContent:{gap:6,paddingVertical:2},popupBackdrop:{flex:1,backgroundColor:'rgba(0,0,0,0.72)',alignItems:'center',justifyContent:'center',padding:18},popupCard:{width:'100%',maxHeight:'82%',backgroundColor:'#151a22',borderWidth:1,borderColor:'#3b4350',borderRadius:13,padding:12,gap:10},popupHeader:{minHeight:40,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},popupTitle:{color:'#fff',fontSize:13,fontWeight:'900',flex:1},popupClose:{width:40,height:40,alignItems:'center',justifyContent:'center'},popupCloseText:{color:'#e05252',fontSize:25,fontWeight:'900'},popupScroll:{maxHeight:480},popupContent:{gap:6,paddingBottom:2},importOption:{minHeight:44,borderWidth:1,borderColor:'#303744',borderRadius:9,backgroundColor:'#0f131a',paddingHorizontal:12,flexDirection:'row',alignItems:'center',gap:10},importOptionSelected:{borderColor:'#28d17c',backgroundColor:'rgba(40,209,124,0.10)'},questionInputContainer:{width:'100%'},questionInput:{minHeight:70,maxHeight:180,width:'100%',color:'#fff',backgroundColor:'#0f131a',borderWidth:1,borderColor:'#3b4350',borderRadius:9,padding:12,textAlignVertical:'top'},askButton:{width:92,minHeight:48,borderRadius:9,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',paddingHorizontal:6},askButtonFull:{width:'100%'},askText:{color:'#0b0e13',fontWeight:'900',fontSize:10,letterSpacing:-0.2,textAlign:'center'},
  importRow:{minHeight:48,borderWidth:1,borderColor:'#303744',borderRadius:9,backgroundColor:'#0f131a',paddingLeft:12,flexDirection:'row',alignItems:'center',gap:4},importRowMain:{flex:1,minHeight:48,flexDirection:'row',alignItems:'center',gap:8},importStatus:{fontSize:10,fontWeight:'900',minWidth:48,textAlign:'center'},importStatusOk:{color:'#28d17c'},importStatusPartial:{color:'#f0b429'},refreshImportButton:{width:46,height:46,alignItems:'center',justifyContent:'center'},refreshImportIcon:{color:'#6d7480',fontSize:22,fontWeight:'900'},refreshImportLoading:{color:'#f0a429'},refreshImportSuccess:{color:'#28d17c'},importRowSelected:{borderColor:'#f0b429'},importPair:{color:'#fff',fontWeight:'900',flex:1},importTf:{color:'#f0b429',fontWeight:'900'},importMeta:{color:'#9da6b5',fontSize:11},tradeCard:{backgroundColor:'#151a22',borderWidth:1,borderColor:'#19c9c3',borderRadius:13,padding:12,gap:10},tradeHeader:{flexDirection:'row',alignItems:'center',gap:8},tradeTitle:{color:'#19c9c3',fontSize:13,fontWeight:'900',flex:1},tradePair:{color:'#fff',fontSize:12,fontWeight:'900'},confidenceRow:{gap:6},confidenceLabel:{color:'#9da6b5',fontSize:10,fontWeight:'900'},confidenceBars:{flexDirection:'row',alignItems:'center',gap:3,minHeight:12},confidenceBar:{width:12,height:10,borderRadius:2},confidenceGreen:{backgroundColor:'#28d17c'},confidenceOrange:{backgroundColor:'#f0a429'},confidenceValue:{color:'#fff',fontSize:11,fontWeight:'900'},tradeFields:{flexDirection:'row',flexWrap:'wrap',gap:8},tradeField:{flex:1,minWidth:110,gap:4},tradeLabel:{color:'#9da6b5',fontSize:9,fontWeight:'900'},tradeInput:{minHeight:42,borderWidth:1,borderColor:'#3b4350',borderRadius:8,backgroundColor:'#0f131a',color:'#fff',paddingHorizontal:10,fontSize:12},tradeButtons:{flexDirection:'row',gap:8},tradeCancel:{flex:1,minHeight:44,borderWidth:1,borderColor:'#3b4350',borderRadius:8,alignItems:'center',justifyContent:'center',backgroundColor:'#0f131a'},tradeCancelText:{color:'#dce1e9',fontWeight:'900',fontSize:11},tradeConfirm:{flex:1,minHeight:44,borderRadius:8,alignItems:'center',justifyContent:'center',backgroundColor:'#fff'},tradeConfirmText:{color:'#0b0e13',fontWeight:'900',fontSize:11},detailBox:{borderWidth:1,borderColor:'#3b4350',borderRadius:9,backgroundColor:'#10151d',padding:12,gap:6},detailHeader:{flexDirection:'row',alignItems:'center'},close:{color:'#e05252',fontSize:25,fontWeight:'900'},detail:{color:'#dce1e9',fontSize:13,lineHeight:19}
 });
