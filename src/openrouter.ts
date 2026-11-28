@@ -1,9 +1,9 @@
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1';
 
 export const OPENROUTER_TEXT_MODELS = [
-  { id: 'baidu/ernie-5.5-flash-preview:free', name: 'ERNIE 5.5 Flash Preview' },
-  { id: 'google/gemma-4-26b-a4b-it:free', name: 'Gemma 4 26B A4B' },
-  { id: 'inclusionai/ling-3.2-flash:free', name: 'Ling 3.2 Flash' },
+  { id: 'deepseek/deepseek-v4.1-flash-1017:free', name: 'DeepSeek V4.1 Flash 1017 · FREE' },
+  { id: 'deepseek/deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash' },
+  { id: 'anthropic/claude-sonnet-5.5', name: 'Claude Sonnet 5.5' },
 ] as const;
 
 export const DEFAULT_OPENROUTER_MODEL = OPENROUTER_TEXT_MODELS[0].id;
