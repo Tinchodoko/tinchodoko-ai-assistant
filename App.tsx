@@ -178,6 +178,8 @@ export default function App() {
   const [extraProviderCards,setExtraProviderCards]=useState<ExtraProviderCard[]>([]);
   const [extraProvidersLoaded,setExtraProvidersLoaded]=useState(false);
   const [providerPickerOpen,setProviderPickerOpen]=useState(false);
+  const [providerSettingsOpen,setProviderSettingsOpen]=useState(false);
+  const [collapsedProviderCards,setCollapsedProviderCards]=useState<Record<string,boolean>>({});
   const [extraProviderMenuId,setExtraProviderMenuId]=useState<string|null>(null);
   const [neuralScreenKey,setNeuralScreenKey]=useState(0);
   const [,setStreamStatus]=useState<'off'|'connecting'|'connected'|'disconnected'|'error'>('off');
@@ -1326,6 +1328,208 @@ export default function App() {
     </View>
   );
 
+  const renderProviderSettingsModal = () => providerSettingsOpen ? <View style={s.modalBackdrop}>
+    <View style={s.providerSettingsModal}>
+      <View style={s.providerSettingsHeader}><Text style={s.providerSettingsTitle}>Configuración de Proveedores</Text><Pressable onPress={()=>setProviderSettingsOpen(false)} style={s.providerSettingsClose}><Text style={s.providerSettingsCloseText}>✕</Text></Pressable></View>
+      <Pressable onPress={()=>setProviderPickerOpen(true)} style={s.addProviderButton}><Text style={s.addProviderText}>AGREGAR PROVEEDORES</Text><Text style={s.addProviderPlus}>＋</Text></Pressable>
+      <ScrollView style={s.providerSettingsScroll} contentContainerStyle={s.providerSettingsContent} showsVerticalScrollIndicator={false}>
+      <View style={s.aiCard}>
+        <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-groq"]:!v["default-groq"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>GROQ</Text><Text style={s.providerCardModel}>{GROQ_TEXT_MODELS.find(model=>model.id===groqModel)?.name ?? groqModel}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-groq"]?'▼':'▲'}</Text></Pressable>
+        {!collapsedProviderCards["default-groq"]&&<>
+        <Text style={s.aiLabel}>API KEY</Text>
+        <View style={s.row}>
+          <TextInput style={s.input} value={groqApiKey} onChangeText={value=>{setGroqApiKey(value);if(groqStatus==='online')setGroqStatus('offline');}} autoCapitalize="none" autoCorrect={false} secureTextEntry={!groqApiVisible} placeholder="Ingresá tu API KEY de Groq" placeholderTextColor="#6f7785"/>
+          <Pressable style={s.eye} onPress={()=>setGroqApiVisible(v=>!v)}><Text>{groqApiVisible?'🙈':'👁️'}</Text></Pressable><Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey('groq')}><Text style={s.clearKeyText}>⌫</Text></Pressable>
+        </View>
+        <Pressable disabled={groqBusy} onPress={()=>void connectGroq()} style={[s.button,groqBusy&&s.disabled]}>
+          {groqBusy&&groqStatus==='connecting'?<ActivityIndicator/>:<Text style={s.buttonText}>CONECTAR</Text>}
+        </Pressable>
+        <Text style={s.aiLabel}>MODELO</Text>
+        <Pressable disabled={groqBusy} onPress={()=>setGroqModelMenu(v=>!v)} style={s.select}>
+          <Text style={s.selectText}>{GROQ_TEXT_MODELS.find(model=>model.id===groqModel)?.name ?? groqModel}</Text>
+          <Text style={s.selectArrow}>{groqModelMenu?'▲':'▼'}</Text>
+        </Pressable>
+        {groqModelMenu&&<View style={s.menu}>
+          {GROQ_TEXT_MODELS.filter(model=>!modelUsedByOther('groq',model.id,groqModel)).map(model=><Pressable key={model.id} onPress={()=>{setGroqModel(model.id);setGroqModelMenu(false);SecureStore.setItemAsync('tinchodoko.groq.model',model.id).catch(()=>{});}} style={s.menuItem}>
+            <Text style={[s.menuText,model.id===groqModel&&{fontWeight:'900'}]}>{model.name}</Text>
+          </Pressable>)}
+        </View>}
+        <Text style={groqStatus==='online'?s.onlineText:s.offlineText}>Estado Groq: {groqStatus}</Text>
+        <Pressable disabled={groqBusy||groqStatus!=='online'} onPress={()=>void testGroq()} style={[s.aiTestButton,(groqBusy||groqStatus!=='online')&&s.disabled]}>
+          {groqBusy&&groqStatus==='online'?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
+        </Pressable>
+        <View style={s.aiResult}>
+          <Text style={s.aiResultLabel}>PREGUNTA</Text>
+          <Text style={s.aiResultText}>{groqQuestion||'—'}</Text>
+          <Text style={s.aiResultLabel}>RESPUESTA</Text>
+          <Text style={s.aiResultText}>{groqAnswer ? ('GROQ - (' + (GROQ_TEXT_MODELS.find(model=>model.id===groqModel)?.name ?? groqModel) + ')\n' + groqAnswer) : '—'}</Text>
+        </View>
+      </View>
+
+      
+        </>}<View style={s.aiCard}>
+        <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-gemini"]:!v["default-gemini"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>GEMINI</Text><Text style={s.providerCardModel}>{GEMINI_MODEL}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-gemini"]?'▼':'▲'}</Text></Pressable>
+        {!collapsedProviderCards["default-gemini"]&&<>
+        <Text style={s.aiLabel}>API KEY</Text>
+        <View style={s.row}>
+          <TextInput style={s.input} value={geminiApiKey} onChangeText={value=>{setGeminiApiKey(value);if(geminiStatus==='online')setGeminiStatus('offline');}} autoCapitalize="none" autoCorrect={false} secureTextEntry={!geminiApiVisible} placeholder="Ingresá tu API KEY de Gemini" placeholderTextColor="#6f7785"/>
+          <Pressable style={s.eye} onPress={()=>setGeminiApiVisible(v=>!v)}><Text>{geminiApiVisible?'🙈':'👁️'}</Text></Pressable><Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey('gemini')}><Text style={s.clearKeyText}>⌫</Text></Pressable>
+        </View>
+        <Pressable disabled={geminiBusy} onPress={()=>void connectGemini()} style={[s.button,geminiBusy&&s.disabled]}>
+          {geminiBusy&&geminiStatus==='connecting'?<ActivityIndicator/>:<Text style={s.buttonText}>CONECTAR</Text>}
+        </Pressable>
+        <Text style={s.aiLabel}>MODELO</Text>
+        <View style={s.select}><Text style={s.selectText}>Gemini 3.5 Flash-Lite</Text><Text style={s.selectArrow}>•</Text></View>
+        <Text style={geminiStatus==='online'?s.onlineText:s.offlineText}>Estado Gemini: {geminiStatus}</Text>
+        <Pressable disabled={geminiBusy||geminiStatus!=='online'} onPress={()=>void testGemini()} style={[s.aiTestButton,(geminiBusy||geminiStatus!=='online')&&s.disabled]}>
+          {geminiBusy&&geminiStatus==='online'?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
+        </Pressable>
+        <View style={s.aiResult}>
+          <Text style={s.aiResultLabel}>PREGUNTA</Text>
+          <Text style={s.aiResultText}>{geminiQuestion||'—'}</Text>
+          <Text style={s.aiResultLabel}>RESPUESTA</Text>
+          <Text style={s.aiResultText}>{geminiAnswer ? ('GEMINI - (' + GEMINI_MODEL + ')\n' + geminiAnswer) : '—'}</Text>
+        </View>
+      </View>
+      
+        </>}<View style={s.aiCard}>
+        <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-nvidia"]:!v["default-nvidia"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>NVIDIA</Text><Text style={s.providerCardModel}>{NVIDIA_TEXT_MODELS.find(model=>model.id===nvidiaModel)?.name ?? nvidiaModel}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-nvidia"]?'▼':'▲'}</Text></Pressable>
+        {!collapsedProviderCards["default-nvidia"]&&<>
+        <Text style={s.aiLabel}>API KEY</Text>
+        <View style={s.row}>
+          <TextInput style={s.input} value={nvidiaApiKey} onChangeText={value=>{setNvidiaApiKey(value);if(nvidiaStatus==='online')setNvidiaStatus('offline');}} autoCapitalize="none" autoCorrect={false} secureTextEntry={!nvidiaApiVisible} placeholder="Ingresá tu API KEY de NVIDIA" placeholderTextColor="#6f7785"/>
+          <Pressable style={s.eye} onPress={()=>setNvidiaApiVisible(v=>!v)}><Text>{nvidiaApiVisible?'🙈':'👁️'}</Text></Pressable><Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey('nvidia')}><Text style={s.clearKeyText}>⌫</Text></Pressable>
+        </View>
+        <Pressable disabled={nvidiaBusy} onPress={()=>void connectNvidia()} style={[s.button,nvidiaBusy&&s.disabled]}>
+          {nvidiaBusy&&nvidiaStatus==='connecting'?<ActivityIndicator/>:<Text style={s.buttonText}>CONECTAR</Text>}
+        </Pressable>
+        <Text style={s.aiLabel}>MODELO</Text>
+        <Pressable disabled={nvidiaBusy} onPress={()=>setNvidiaModelMenu(v=>!v)} style={s.select}>
+          <Text style={s.selectText}>{NVIDIA_TEXT_MODELS.find(model=>model.id===nvidiaModel)?.name ?? nvidiaModel}</Text>
+          <Text style={s.selectArrow}>{nvidiaModelMenu?'▲':'▼'}</Text>
+        </Pressable>
+        {nvidiaModelMenu&&<View style={s.menu}>
+          {NVIDIA_TEXT_MODELS.filter(model=>!modelUsedByOther('nvidia',model.id,nvidiaModel)).map(model=><Pressable key={model.id} onPress={()=>{setNvidiaModel(model.id);setNvidiaModelMenu(false);SecureStore.setItemAsync('tinchodoko.nvidia.model',model.id).catch(()=>{});}} style={s.menuItem}>
+            <Text style={[s.menuText,model.id===nvidiaModel&&{fontWeight:'900'}]}>{model.name}</Text>
+          </Pressable>)}
+        </View>}
+        <Text style={nvidiaStatus==='online'?s.onlineText:s.offlineText}>Estado NVIDIA: {nvidiaStatus}</Text>
+        <Pressable disabled={nvidiaBusy||nvidiaStatus!=='online'} onPress={()=>void testNvidia()} style={[s.aiTestButton,(nvidiaBusy||nvidiaStatus!=='online')&&s.disabled]}>
+          {nvidiaBusy&&nvidiaStatus==='online'?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
+        </Pressable>
+        <View style={s.aiResult}>
+          <Text style={s.aiResultLabel}>PREGUNTA</Text>
+          <Text style={s.aiResultText}>{nvidiaQuestion||'—'}</Text>
+          <Text style={s.aiResultLabel}>RESPUESTA</Text>
+          <Text style={s.aiResultText}>{nvidiaAnswer ? ('NVIDIA - (' + (NVIDIA_TEXT_MODELS.find(model=>model.id===nvidiaModel)?.name ?? nvidiaModel) + ')\n' + nvidiaAnswer) : '—'}</Text>
+        </View>
+      </View>
+      
+        </>}<View style={s.aiCard}>
+        <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-cloudflare"]:!v["default-cloudflare"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>CLOUDFLARE</Text><Text style={s.providerCardModel}>{CLOUDFLARE_TEXT_MODELS.find(model=>model.id===cloudflareModel)?.name ?? cloudflareModel}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-cloudflare"]?'▼':'▲'}</Text></Pressable>
+        {!collapsedProviderCards["default-cloudflare"]&&<>
+        <Text style={s.aiLabel}>API TOKEN</Text>
+        <View style={s.row}>
+          <TextInput style={s.input} value={cloudflareApiToken} onChangeText={value=>{setCloudflareApiToken(value);if(cloudflareStatus==='online')setCloudflareStatus('offline');}} autoCapitalize="none" autoCorrect={false} secureTextEntry={!cloudflareApiVisible} placeholder="Ingresá tu API TOKEN de Cloudflare" placeholderTextColor="#6f7785"/>
+          <Pressable style={s.eye} onPress={()=>setCloudflareApiVisible(v=>!v)}><Text>{cloudflareApiVisible?'🙈':'👁️'}</Text></Pressable><Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey('cloudflare')}><Text style={s.clearKeyText}>⌫</Text></Pressable>
+        </View>
+        <Text style={s.aiLabel}>ACCOUNT ID</Text>
+        <TextInput style={s.orderInput} value={cloudflareAccountId} onChangeText={value=>{setCloudflareAccountId(value.trim());if(cloudflareStatus==='online')setCloudflareStatus('offline');}} autoCapitalize="none" autoCorrect={false} placeholder="Ingresá tu ACCOUNT ID" placeholderTextColor="#6f7785"/>
+        <Pressable disabled={cloudflareBusy} onPress={()=>void connectCloudflare()} style={[s.button,cloudflareBusy&&s.disabled]}>
+          {cloudflareBusy&&cloudflareStatus==='connecting'?<ActivityIndicator/>:<Text style={s.buttonText}>CONECTAR</Text>}
+        </Pressable>
+        <Text style={s.aiLabel}>MODELO</Text>
+        <Pressable disabled={cloudflareBusy} onPress={()=>setCloudflareModelMenu(v=>!v)} style={s.select}>
+          <Text style={s.selectText}>{CLOUDFLARE_TEXT_MODELS.find(model=>model.id===cloudflareModel)?.name ?? cloudflareModel}</Text>
+          <Text style={s.selectArrow}>{cloudflareModelMenu?'▲':'▼'}</Text>
+        </Pressable>
+        {cloudflareModelMenu&&<View style={s.menu}>
+          {CLOUDFLARE_TEXT_MODELS.filter(model=>!modelUsedByOther('cloudflare',model.id,cloudflareModel)).map(model=><Pressable key={model.id} onPress={()=>{setCloudflareModel(model.id);setCloudflareModelMenu(false);SecureStore.setItemAsync('tinchodoko.cloudflare.model',model.id).catch(()=>{});}} style={s.menuItem}>
+            <Text style={[s.menuText,model.id===cloudflareModel&&{fontWeight:'900'}]}>{model.name}</Text>
+          </Pressable>)}
+        </View>}
+        <Text style={cloudflareStatus==='online'?s.onlineText:s.offlineText}>Estado Cloudflare: {cloudflareStatus}</Text>
+        <Pressable disabled={cloudflareBusy||cloudflareStatus!=='online'} onPress={()=>void testCloudflare()} style={[s.aiTestButton,(cloudflareBusy||cloudflareStatus!=='online')&&s.disabled]}>
+          {cloudflareBusy?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
+        </Pressable>
+        <View style={s.aiResult}>
+          <Text style={s.aiResultLabel}>PREGUNTA</Text>
+          <Text style={s.aiResultText}>{cloudflareQuestion||'—'}</Text>
+          <Text style={s.aiResultLabel}>RESPUESTA</Text>
+          <Text style={s.aiResultText}>{cloudflareAnswer ? ('CLOUDFLARE - (' + (CLOUDFLARE_TEXT_MODELS.find(model=>model.id===cloudflareModel)?.name ?? cloudflareModel) + ')\n' + cloudflareAnswer) : '—'}</Text>
+        </View>
+      </View>
+      
+        </>}<View style={s.aiCard}>
+        <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-openrouter"]:!v["default-openrouter"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>OPENROUTER</Text><Text style={s.providerCardModel}>{OPENROUTER_TEXT_MODELS.find(model=>model.id===openrouterModel)?.name ?? openrouterModel}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-openrouter"]?'▼':'▲'}</Text></Pressable>
+        {!collapsedProviderCards["default-openrouter"]&&<>
+        <Text style={s.aiLabel}>API KEY</Text>
+        <View style={s.row}>
+          <TextInput style={s.input} value={openrouterApiKey} onChangeText={value=>{setOpenrouterApiKey(value);if(openrouterStatus==='online')setOpenrouterStatus('offline');}} autoCapitalize="none" autoCorrect={false} secureTextEntry={!openrouterApiVisible} placeholder="Ingresá tu API KEY de OpenRouter" placeholderTextColor="#6f7785"/>
+          <Pressable style={s.eye} onPress={()=>setOpenrouterApiVisible(v=>!v)}><Text>{openrouterApiVisible?'🙈':'👁️'}</Text></Pressable><Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey('openrouter')}><Text style={s.clearKeyText}>⌫</Text></Pressable>
+        </View>
+        <Pressable disabled={openrouterBusy} onPress={()=>void connectOpenRouter()} style={[s.button,openrouterBusy&&s.disabled]}>
+          {openrouterBusy&&openrouterStatus==='connecting'?<ActivityIndicator/>:<Text style={s.buttonText}>CONECTAR</Text>}
+        </Pressable>
+        <Text style={s.aiLabel}>MODELO</Text>
+        <Pressable disabled={openrouterBusy} onPress={()=>setOpenrouterModelMenu(v=>!v)} style={s.select}>
+          <Text style={s.selectText}>{OPENROUTER_TEXT_MODELS.find(model=>model.id===openrouterModel)?.name ?? openrouterModel}</Text>
+          <Text style={s.selectArrow}>{openrouterModelMenu?'▲':'▼'}</Text>
+        </Pressable>
+        {openrouterModelMenu&&<View style={s.menu}>
+          {OPENROUTER_TEXT_MODELS.filter(model=>!modelUsedByOther('openrouter',model.id,openrouterModel)).map(model=><Pressable key={model.id} onPress={()=>{setOpenrouterModel(model.id);setOpenrouterModelMenu(false);SecureStore.setItemAsync('tinchodoko.openrouter.model',model.id).catch(()=>{});if(openrouterStatus==='online')setOpenrouterStatus('online');}} style={s.menuItem}>
+            <Text style={[s.menuText,model.id===openrouterModel&&{fontWeight:'900'}]}>{model.name}</Text>
+          </Pressable>)}
+        </View>}
+        <Text style={openrouterStatus==='online'?s.onlineText:s.offlineText}>Estado OpenRouter: {openrouterStatus}</Text>
+        <Pressable disabled={openrouterBusy||openrouterStatus!=='online'} onPress={()=>void testOpenRouter()} style={[s.aiTestButton,(openrouterBusy||openrouterStatus!=='online')&&s.disabled]}>
+          {openrouterBusy?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
+        </Pressable>
+        <View style={s.aiResult}>
+          <Text style={s.aiResultLabel}>PREGUNTA</Text>
+          <Text style={s.aiResultText}>{openrouterQuestion||'—'}</Text>
+          <Text style={s.aiResultLabel}>RESPUESTA</Text>
+          <Text style={s.aiResultText}>{openrouterAnswer ? ('OPENROUTER - (' + (OPENROUTER_TEXT_MODELS.find(model=>model.id===openrouterModel)?.name ?? openrouterModel) + ')\n' + openrouterAnswer) : '—'}</Text>
+        </View>
+      </View>
+
+        </>}      {extraProviderCards.map(card=>{
+        const models=getProviderModels(card.provider);
+        const selected=models.find(model=>model.id===card.model);
+        const ready=providerReady(card.provider);
+        return <View key={card.id} style={s.aiCard}>
+          <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,[card.id]:!v[card.id]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>{providerLabel(card.provider)}</Text><Text style={s.providerCardModel}>{selected?.name??card.model}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards[card.id]?'▼':'▲'}</Text></Pressable>
+          {!collapsedProviderCards[card.id]&&<>
+          <Text style={s.aiLabel}>API KEY</Text>
+          <View style={s.row}>
+            <TextInput style={s.input} value={card.apiKey} onChangeText={value=>updateExtraCredential(card.id,'apiKey',value)} autoCapitalize="none" autoCorrect={false} secureTextEntry={!card.apiKeyVisible} placeholder={`Ingresá tu API KEY de ${providerLabel(card.provider)}`} placeholderTextColor="#6f7785"/>
+            <Pressable style={s.eye} onPress={()=>setExtraProviderCards(current=>current.map(item=>item.id===card.id?{...item,apiKeyVisible:!item.apiKeyVisible}:item))}><Text>{card.apiKeyVisible?'🙈':'👁️'}</Text></Pressable>
+            <Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey(card.provider,card.id)}><Image source={require('./assets/borrador.png')} style={s.borradorIcon} resizeMode="contain"/></Pressable>
+          </View>
+          {card.provider==='cloudflare'&&<><Text style={s.aiLabel}>ACCOUNT ID</Text><TextInput style={s.orderInput} value={card.accountId} onChangeText={value=>updateExtraCredential(card.id,'accountId',value.trim())} autoCapitalize="none" autoCorrect={false} placeholder="Ingresá tu ACCOUNT ID" placeholderTextColor="#6f7785"/></>}
+          <Text style={s.aiLabel}>MODELO</Text>
+          <Pressable onPress={()=>setExtraProviderMenuId(current=>current===card.id?null:card.id)} style={s.select}>
+            <Text style={s.selectText}>{selected?.name??card.model}</Text><Text style={s.selectArrow}>{extraProviderMenuId===card.id?'▲':'▼'}</Text>
+          </Pressable>
+          {extraProviderMenuId===card.id&&<View style={s.menu}>
+            {models.filter(model=>!modelUsedByOther(card.provider,model.id,card.model,card.id)).map(model=><Pressable key={model.id} onPress={()=>{changeExtraProviderModel(card.id,model.id);setExtraProviderMenuId(null);}} style={s.menuItem}>
+              <Text style={[s.menuText,model.id===card.model&&{fontWeight:'900'}]}>{model.name}</Text>
+            </Pressable>)}
+          </View>}
+          <Text style={ready?s.onlineText:s.offlineText}>Credenciales {providerLabel(card.provider)}: {ready?'disponibles':'no conectadas'}</Text>
+          <Pressable disabled={card.busy||!ready} onPress={()=>void testExtraProvider(card.id)} style={[s.aiTestButton,(card.busy||!ready)&&s.disabled]}>
+            {card.busy?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
+          </Pressable>
+          <View style={s.aiResult}>
+            <Text style={s.aiResultLabel}>PREGUNTA</Text><Text style={s.aiResultText}>{card.question||'—'}</Text>
+            <Text style={s.aiResultLabel}>RESPUESTA</Text><Text style={s.aiResultText}>{card.answer?(`${providerLabel(card.provider)} - (${selected?.name??card.model})\n`+card.answer):'—'}</Text>
+          </View>
+        </View>
+        </>};
+      })}
+      </ScrollView>
+    </View>
+  </View> : null;
   const renderTradeModals = () => <>
     {tradeAction?.kind==='edit' && <View style={s.modalBackdrop}>
       <View style={s.modalCard}>
@@ -1367,6 +1571,7 @@ export default function App() {
     return askOpenRouter(provider.apiKey,question,provider.model);
   };
   return <SafeAreaView style={s.safe}>
+    {renderProviderSettingsModal()}
     <View style={s.header}><Text style={s.title}>Tinchodoko AI Assistant</Text><View style={[s.dot,status==='online'?s.green:status==='connecting'?s.yellow:s.red]}/></View>
     <View style={s.tabs}>
       <Pressable onPress={()=>{setIntervalMenu(false);setHistoryMenuOpen(false);setHistoryIntervalMenu(false);setScreen('connection');}} style={[s.tab,screen==='connection'&&s.active]}><Text style={s.tabText} adjustsFontSizeToFit minimumFontScale={0.65} numberOfLines={1}>CONEXIÓN</Text></Pressable>
@@ -1394,194 +1599,6 @@ export default function App() {
       <Text style={status==='online'?s.onlineText:s.offlineText}>Estado: {status}</Text>
       {status==='online'&&!!accessPoint&&<Text style={s.ap}>URL DE ACCESS POINT: {accessPoint}</Text>}
 
-      <View style={s.aiCard}>
-        <Text style={s.aiProvider}>GROQ</Text>
-        <Text style={s.aiLabel}>API KEY</Text>
-        <View style={s.row}>
-          <TextInput style={s.input} value={groqApiKey} onChangeText={value=>{setGroqApiKey(value);if(groqStatus==='online')setGroqStatus('offline');}} autoCapitalize="none" autoCorrect={false} secureTextEntry={!groqApiVisible} placeholder="Ingresá tu API KEY de Groq" placeholderTextColor="#6f7785"/>
-          <Pressable style={s.eye} onPress={()=>setGroqApiVisible(v=>!v)}><Text>{groqApiVisible?'🙈':'👁️'}</Text></Pressable><Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey('groq')}><Text style={s.clearKeyText}>⌫</Text></Pressable>
-        </View>
-        <Pressable disabled={groqBusy} onPress={()=>void connectGroq()} style={[s.button,groqBusy&&s.disabled]}>
-          {groqBusy&&groqStatus==='connecting'?<ActivityIndicator/>:<Text style={s.buttonText}>CONECTAR</Text>}
-        </Pressable>
-        <Text style={s.aiLabel}>MODELO</Text>
-        <Pressable disabled={groqBusy} onPress={()=>setGroqModelMenu(v=>!v)} style={s.select}>
-          <Text style={s.selectText}>{GROQ_TEXT_MODELS.find(model=>model.id===groqModel)?.name ?? groqModel}</Text>
-          <Text style={s.selectArrow}>{groqModelMenu?'▲':'▼'}</Text>
-        </Pressable>
-        {groqModelMenu&&<View style={s.menu}>
-          {GROQ_TEXT_MODELS.filter(model=>!modelUsedByOther('groq',model.id,groqModel)).map(model=><Pressable key={model.id} onPress={()=>{setGroqModel(model.id);setGroqModelMenu(false);SecureStore.setItemAsync('tinchodoko.groq.model',model.id).catch(()=>{});}} style={s.menuItem}>
-            <Text style={[s.menuText,model.id===groqModel&&{fontWeight:'900'}]}>{model.name}</Text>
-          </Pressable>)}
-        </View>}
-        <Text style={groqStatus==='online'?s.onlineText:s.offlineText}>Estado Groq: {groqStatus}</Text>
-        <Pressable disabled={groqBusy||groqStatus!=='online'} onPress={()=>void testGroq()} style={[s.aiTestButton,(groqBusy||groqStatus!=='online')&&s.disabled]}>
-          {groqBusy&&groqStatus==='online'?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
-        </Pressable>
-        <View style={s.aiResult}>
-          <Text style={s.aiResultLabel}>PREGUNTA</Text>
-          <Text style={s.aiResultText}>{groqQuestion||'—'}</Text>
-          <Text style={s.aiResultLabel}>RESPUESTA</Text>
-          <Text style={s.aiResultText}>{groqAnswer ? ('GROQ - (' + (GROQ_TEXT_MODELS.find(model=>model.id===groqModel)?.name ?? groqModel) + ')\n' + groqAnswer) : '—'}</Text>
-        </View>
-      </View>
-
-      <View style={s.aiCard}>
-        <Text style={s.aiProvider}>GEMINI</Text>
-        <Text style={s.aiLabel}>API KEY</Text>
-        <View style={s.row}>
-          <TextInput style={s.input} value={geminiApiKey} onChangeText={value=>{setGeminiApiKey(value);if(geminiStatus==='online')setGeminiStatus('offline');}} autoCapitalize="none" autoCorrect={false} secureTextEntry={!geminiApiVisible} placeholder="Ingresá tu API KEY de Gemini" placeholderTextColor="#6f7785"/>
-          <Pressable style={s.eye} onPress={()=>setGeminiApiVisible(v=>!v)}><Text>{geminiApiVisible?'🙈':'👁️'}</Text></Pressable><Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey('gemini')}><Text style={s.clearKeyText}>⌫</Text></Pressable>
-        </View>
-        <Pressable disabled={geminiBusy} onPress={()=>void connectGemini()} style={[s.button,geminiBusy&&s.disabled]}>
-          {geminiBusy&&geminiStatus==='connecting'?<ActivityIndicator/>:<Text style={s.buttonText}>CONECTAR</Text>}
-        </Pressable>
-        <Text style={s.aiLabel}>MODELO</Text>
-        <View style={s.select}><Text style={s.selectText}>Gemini 3.5 Flash-Lite</Text><Text style={s.selectArrow}>•</Text></View>
-        <Text style={geminiStatus==='online'?s.onlineText:s.offlineText}>Estado Gemini: {geminiStatus}</Text>
-        <Pressable disabled={geminiBusy||geminiStatus!=='online'} onPress={()=>void testGemini()} style={[s.aiTestButton,(geminiBusy||geminiStatus!=='online')&&s.disabled]}>
-          {geminiBusy&&geminiStatus==='online'?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
-        </Pressable>
-        <View style={s.aiResult}>
-          <Text style={s.aiResultLabel}>PREGUNTA</Text>
-          <Text style={s.aiResultText}>{geminiQuestion||'—'}</Text>
-          <Text style={s.aiResultLabel}>RESPUESTA</Text>
-          <Text style={s.aiResultText}>{geminiAnswer ? ('GEMINI - (' + GEMINI_MODEL + ')\n' + geminiAnswer) : '—'}</Text>
-        </View>
-      </View>
-      <View style={s.aiCard}>
-        <Text style={s.aiProvider}>NVIDIA</Text>
-        <Text style={s.aiLabel}>API KEY</Text>
-        <View style={s.row}>
-          <TextInput style={s.input} value={nvidiaApiKey} onChangeText={value=>{setNvidiaApiKey(value);if(nvidiaStatus==='online')setNvidiaStatus('offline');}} autoCapitalize="none" autoCorrect={false} secureTextEntry={!nvidiaApiVisible} placeholder="Ingresá tu API KEY de NVIDIA" placeholderTextColor="#6f7785"/>
-          <Pressable style={s.eye} onPress={()=>setNvidiaApiVisible(v=>!v)}><Text>{nvidiaApiVisible?'🙈':'👁️'}</Text></Pressable><Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey('nvidia')}><Text style={s.clearKeyText}>⌫</Text></Pressable>
-        </View>
-        <Pressable disabled={nvidiaBusy} onPress={()=>void connectNvidia()} style={[s.button,nvidiaBusy&&s.disabled]}>
-          {nvidiaBusy&&nvidiaStatus==='connecting'?<ActivityIndicator/>:<Text style={s.buttonText}>CONECTAR</Text>}
-        </Pressable>
-        <Text style={s.aiLabel}>MODELO</Text>
-        <Pressable disabled={nvidiaBusy} onPress={()=>setNvidiaModelMenu(v=>!v)} style={s.select}>
-          <Text style={s.selectText}>{NVIDIA_TEXT_MODELS.find(model=>model.id===nvidiaModel)?.name ?? nvidiaModel}</Text>
-          <Text style={s.selectArrow}>{nvidiaModelMenu?'▲':'▼'}</Text>
-        </Pressable>
-        {nvidiaModelMenu&&<View style={s.menu}>
-          {NVIDIA_TEXT_MODELS.filter(model=>!modelUsedByOther('nvidia',model.id,nvidiaModel)).map(model=><Pressable key={model.id} onPress={()=>{setNvidiaModel(model.id);setNvidiaModelMenu(false);SecureStore.setItemAsync('tinchodoko.nvidia.model',model.id).catch(()=>{});}} style={s.menuItem}>
-            <Text style={[s.menuText,model.id===nvidiaModel&&{fontWeight:'900'}]}>{model.name}</Text>
-          </Pressable>)}
-        </View>}
-        <Text style={nvidiaStatus==='online'?s.onlineText:s.offlineText}>Estado NVIDIA: {nvidiaStatus}</Text>
-        <Pressable disabled={nvidiaBusy||nvidiaStatus!=='online'} onPress={()=>void testNvidia()} style={[s.aiTestButton,(nvidiaBusy||nvidiaStatus!=='online')&&s.disabled]}>
-          {nvidiaBusy&&nvidiaStatus==='online'?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
-        </Pressable>
-        <View style={s.aiResult}>
-          <Text style={s.aiResultLabel}>PREGUNTA</Text>
-          <Text style={s.aiResultText}>{nvidiaQuestion||'—'}</Text>
-          <Text style={s.aiResultLabel}>RESPUESTA</Text>
-          <Text style={s.aiResultText}>{nvidiaAnswer ? ('NVIDIA - (' + (NVIDIA_TEXT_MODELS.find(model=>model.id===nvidiaModel)?.name ?? nvidiaModel) + ')\n' + nvidiaAnswer) : '—'}</Text>
-        </View>
-      </View>
-      <View style={s.aiCard}>
-        <Text style={s.aiProvider}>CLOUDFLARE</Text>
-        <Text style={s.aiLabel}>API TOKEN</Text>
-        <View style={s.row}>
-          <TextInput style={s.input} value={cloudflareApiToken} onChangeText={value=>{setCloudflareApiToken(value);if(cloudflareStatus==='online')setCloudflareStatus('offline');}} autoCapitalize="none" autoCorrect={false} secureTextEntry={!cloudflareApiVisible} placeholder="Ingresá tu API TOKEN de Cloudflare" placeholderTextColor="#6f7785"/>
-          <Pressable style={s.eye} onPress={()=>setCloudflareApiVisible(v=>!v)}><Text>{cloudflareApiVisible?'🙈':'👁️'}</Text></Pressable><Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey('cloudflare')}><Text style={s.clearKeyText}>⌫</Text></Pressable>
-        </View>
-        <Text style={s.aiLabel}>ACCOUNT ID</Text>
-        <TextInput style={s.orderInput} value={cloudflareAccountId} onChangeText={value=>{setCloudflareAccountId(value.trim());if(cloudflareStatus==='online')setCloudflareStatus('offline');}} autoCapitalize="none" autoCorrect={false} placeholder="Ingresá tu ACCOUNT ID" placeholderTextColor="#6f7785"/>
-        <Pressable disabled={cloudflareBusy} onPress={()=>void connectCloudflare()} style={[s.button,cloudflareBusy&&s.disabled]}>
-          {cloudflareBusy&&cloudflareStatus==='connecting'?<ActivityIndicator/>:<Text style={s.buttonText}>CONECTAR</Text>}
-        </Pressable>
-        <Text style={s.aiLabel}>MODELO</Text>
-        <Pressable disabled={cloudflareBusy} onPress={()=>setCloudflareModelMenu(v=>!v)} style={s.select}>
-          <Text style={s.selectText}>{CLOUDFLARE_TEXT_MODELS.find(model=>model.id===cloudflareModel)?.name ?? cloudflareModel}</Text>
-          <Text style={s.selectArrow}>{cloudflareModelMenu?'▲':'▼'}</Text>
-        </Pressable>
-        {cloudflareModelMenu&&<View style={s.menu}>
-          {CLOUDFLARE_TEXT_MODELS.filter(model=>!modelUsedByOther('cloudflare',model.id,cloudflareModel)).map(model=><Pressable key={model.id} onPress={()=>{setCloudflareModel(model.id);setCloudflareModelMenu(false);SecureStore.setItemAsync('tinchodoko.cloudflare.model',model.id).catch(()=>{});}} style={s.menuItem}>
-            <Text style={[s.menuText,model.id===cloudflareModel&&{fontWeight:'900'}]}>{model.name}</Text>
-          </Pressable>)}
-        </View>}
-        <Text style={cloudflareStatus==='online'?s.onlineText:s.offlineText}>Estado Cloudflare: {cloudflareStatus}</Text>
-        <Pressable disabled={cloudflareBusy||cloudflareStatus!=='online'} onPress={()=>void testCloudflare()} style={[s.aiTestButton,(cloudflareBusy||cloudflareStatus!=='online')&&s.disabled]}>
-          {cloudflareBusy?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
-        </Pressable>
-        <View style={s.aiResult}>
-          <Text style={s.aiResultLabel}>PREGUNTA</Text>
-          <Text style={s.aiResultText}>{cloudflareQuestion||'—'}</Text>
-          <Text style={s.aiResultLabel}>RESPUESTA</Text>
-          <Text style={s.aiResultText}>{cloudflareAnswer ? ('CLOUDFLARE - (' + (CLOUDFLARE_TEXT_MODELS.find(model=>model.id===cloudflareModel)?.name ?? cloudflareModel) + ')\n' + cloudflareAnswer) : '—'}</Text>
-        </View>
-      </View>
-      <View style={s.aiCard}>
-        <Text style={s.aiProvider}>OPENROUTER</Text>
-        <Text style={s.aiLabel}>API KEY</Text>
-        <View style={s.row}>
-          <TextInput style={s.input} value={openrouterApiKey} onChangeText={value=>{setOpenrouterApiKey(value);if(openrouterStatus==='online')setOpenrouterStatus('offline');}} autoCapitalize="none" autoCorrect={false} secureTextEntry={!openrouterApiVisible} placeholder="Ingresá tu API KEY de OpenRouter" placeholderTextColor="#6f7785"/>
-          <Pressable style={s.eye} onPress={()=>setOpenrouterApiVisible(v=>!v)}><Text>{openrouterApiVisible?'🙈':'👁️'}</Text></Pressable><Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey('openrouter')}><Text style={s.clearKeyText}>⌫</Text></Pressable>
-        </View>
-        <Pressable disabled={openrouterBusy} onPress={()=>void connectOpenRouter()} style={[s.button,openrouterBusy&&s.disabled]}>
-          {openrouterBusy&&openrouterStatus==='connecting'?<ActivityIndicator/>:<Text style={s.buttonText}>CONECTAR</Text>}
-        </Pressable>
-        <Text style={s.aiLabel}>MODELO</Text>
-        <Pressable disabled={openrouterBusy} onPress={()=>setOpenrouterModelMenu(v=>!v)} style={s.select}>
-          <Text style={s.selectText}>{OPENROUTER_TEXT_MODELS.find(model=>model.id===openrouterModel)?.name ?? openrouterModel}</Text>
-          <Text style={s.selectArrow}>{openrouterModelMenu?'▲':'▼'}</Text>
-        </Pressable>
-        {openrouterModelMenu&&<View style={s.menu}>
-          {OPENROUTER_TEXT_MODELS.filter(model=>!modelUsedByOther('openrouter',model.id,openrouterModel)).map(model=><Pressable key={model.id} onPress={()=>{setOpenrouterModel(model.id);setOpenrouterModelMenu(false);SecureStore.setItemAsync('tinchodoko.openrouter.model',model.id).catch(()=>{});if(openrouterStatus==='online')setOpenrouterStatus('online');}} style={s.menuItem}>
-            <Text style={[s.menuText,model.id===openrouterModel&&{fontWeight:'900'}]}>{model.name}</Text>
-          </Pressable>)}
-        </View>}
-        <Text style={openrouterStatus==='online'?s.onlineText:s.offlineText}>Estado OpenRouter: {openrouterStatus}</Text>
-        <Pressable disabled={openrouterBusy||openrouterStatus!=='online'} onPress={()=>void testOpenRouter()} style={[s.aiTestButton,(openrouterBusy||openrouterStatus!=='online')&&s.disabled]}>
-          {openrouterBusy?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
-        </Pressable>
-        <View style={s.aiResult}>
-          <Text style={s.aiResultLabel}>PREGUNTA</Text>
-          <Text style={s.aiResultText}>{openrouterQuestion||'—'}</Text>
-          <Text style={s.aiResultLabel}>RESPUESTA</Text>
-          <Text style={s.aiResultText}>{openrouterAnswer ? ('OPENROUTER - (' + (OPENROUTER_TEXT_MODELS.find(model=>model.id===openrouterModel)?.name ?? openrouterModel) + ')\n' + openrouterAnswer) : '—'}</Text>
-        </View>
-      </View>
-      {extraProviderCards.map(card=>{
-        const models=getProviderModels(card.provider);
-        const selected=models.find(model=>model.id===card.model);
-        const ready=providerReady(card.provider);
-        return <View key={card.id} style={s.aiCard}>
-          <View style={s.extraProviderHeader}>
-            <Text style={s.aiProvider}>{providerLabel(card.provider)} · PROVEEDOR ADICIONAL</Text>
-            <Pressable onPress={()=>removeExtraProvider(card.id)} style={s.extraProviderRemove}><Text style={s.extraProviderRemoveText}>×</Text></Pressable>
-          </View>
-          <Text style={s.aiLabel}>API KEY</Text>
-          <View style={s.row}>
-            <TextInput style={s.input} value={card.apiKey} onChangeText={value=>updateExtraCredential(card.id,'apiKey',value)} autoCapitalize="none" autoCorrect={false} secureTextEntry={!card.apiKeyVisible} placeholder={`Ingresá tu API KEY de ${providerLabel(card.provider)}`} placeholderTextColor="#6f7785"/>
-            <Pressable style={s.eye} onPress={()=>setExtraProviderCards(current=>current.map(item=>item.id===card.id?{...item,apiKeyVisible:!item.apiKeyVisible}:item))}><Text>{card.apiKeyVisible?'🙈':'👁️'}</Text></Pressable>
-            <Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey(card.provider,card.id)}><Text style={s.clearKeyText}>⌫</Text></Pressable>
-          </View>
-          {card.provider==='cloudflare'&&<><Text style={s.aiLabel}>ACCOUNT ID</Text><TextInput style={s.orderInput} value={card.accountId} onChangeText={value=>updateExtraCredential(card.id,'accountId',value.trim())} autoCapitalize="none" autoCorrect={false} placeholder="Ingresá tu ACCOUNT ID" placeholderTextColor="#6f7785"/></>}
-          <Text style={s.aiLabel}>MODELO</Text>
-          <Pressable onPress={()=>setExtraProviderMenuId(current=>current===card.id?null:card.id)} style={s.select}>
-            <Text style={s.selectText}>{selected?.name??card.model}</Text><Text style={s.selectArrow}>{extraProviderMenuId===card.id?'▲':'▼'}</Text>
-          </Pressable>
-          {extraProviderMenuId===card.id&&<View style={s.menu}>
-            {models.filter(model=>!modelUsedByOther(card.provider,model.id,card.model,card.id)).map(model=><Pressable key={model.id} onPress={()=>{changeExtraProviderModel(card.id,model.id);setExtraProviderMenuId(null);}} style={s.menuItem}>
-              <Text style={[s.menuText,model.id===card.model&&{fontWeight:'900'}]}>{model.name}</Text>
-            </Pressable>)}
-          </View>}
-          <Text style={ready?s.onlineText:s.offlineText}>Credenciales {providerLabel(card.provider)}: {ready?'disponibles':'no conectadas'}</Text>
-          <Pressable disabled={card.busy||!ready} onPress={()=>void testExtraProvider(card.id)} style={[s.aiTestButton,(card.busy||!ready)&&s.disabled]}>
-            {card.busy?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
-          </Pressable>
-          <View style={s.aiResult}>
-            <Text style={s.aiResultLabel}>PREGUNTA</Text><Text style={s.aiResultText}>{card.question||'—'}</Text>
-            <Text style={s.aiResultLabel}>RESPUESTA</Text><Text style={s.aiResultText}>{card.answer?(`${providerLabel(card.provider)} - (${selected?.name??card.model})\n`+card.answer):'—'}</Text>
-          </View>
-        </View>;
-      })}
-      <Pressable onPress={()=>setProviderPickerOpen(true)} style={s.addProviderButton}>
-        <Text style={s.addProviderText}>AGREGAR PROVEEDOR</Text><Text style={s.addProviderPlus}>＋</Text>
-      </Pressable>
     </ScrollView>  : screen==='profile' ? <ScrollView contentContainerStyle={s.content} onTouchStart={e=>{handleSwipeStart(e);setIntervalMenu(false);}} onTouchEnd={handleSwipeEnd}>
       <Text style={s.h1}>BALANCE</Text>
       <View style={s.card}>
@@ -1680,7 +1697,7 @@ export default function App() {
         <Text style={s.sellText}>STOP LOSS</Text><TextInput value={limitStopLoss} onChangeText={setLimitStopLoss} keyboardType="decimal-pad" placeholder="Precio SL (opcional)" placeholderTextColor="#707988" style={s.orderInput}/>
         <Pressable disabled={positionSubmitting} onPress={()=>void submitLimitOrder()} style={[s.limitButton,positionSubmitting&&s.disabled]}>{positionSubmitting?<ActivityIndicator color="#0b0e13"/>:<Text style={s.limitButtonText}>ABRIR LIMIT ORDER</Text>}</Pressable>
       </View>
-}    </ScrollView> : screen==='market' ? <MarketDataScreen credentials={c} accessPoint={accessPoint} instruments={instrumentList} selectedInstrument={selectedInstrument} onSelectInstrument={setSelectedInstrument}/> : screen==='neural' ? <NeuralScreen key={neuralScreenKey} providers={neuralProviders} runner={runNeuralProvider} accountId={c.accountId} credentials={c} accessPoint={accessPoint}/> : screen==='history' ? <ScrollView contentContainerStyle={s.content} onTouchStart={handleSwipeStart} onTouchEnd={handleSwipeEnd}>
+}    </ScrollView> : screen==='market' ? <MarketDataScreen credentials={c} accessPoint={accessPoint} instruments={instrumentList} selectedInstrument={selectedInstrument} onSelectInstrument={setSelectedInstrument}/> : screen==='neural' ? <NeuralScreen key={neuralScreenKey} providers={neuralProviders} runner={runNeuralProvider} accountId={c.accountId} credentials={c} accessPoint={accessPoint} onOpenProviderSettings={()=>setProviderSettingsOpen(true)}/> : screen==='history' ? <ScrollView contentContainerStyle={s.content} onTouchStart={handleSwipeStart} onTouchEnd={handleSwipeEnd}>
       <Text style={s.h1}>HISTORIAL</Text><Text style={s.sub}>Consultá las posiciones activas, órdenes pendientes y operaciones pasadas de tu cuenta.</Text>
       <Text style={s.label}>SELECCIONE SU PAR</Text>
       <Pressable disabled={!historyData||historyLoading} onPress={()=>setHistoryMenuOpen(!historyMenuOpen)} style={[s.select,(!historyData||historyLoading)&&s.disabled]}><Text style={s.selectText}>{historyPair==='*'?'MOSTRAR TODO':historyPair||'MOSTRAR TODO'}</Text><Text style={s.selectArrow}>{historyMenuOpen?'▲':'▼'}</Text></Pressable>
@@ -1808,7 +1825,7 @@ const s=StyleSheet.create({
  card:{backgroundColor:'#151a22',borderWidth:1,borderColor:'#2b323e',borderRadius:14,padding:17,gap:17},info:{gap:5},infoLabel:{color:'#8f98a8',fontSize:11,fontWeight:'900'},infoValue:{color:'#fff',fontSize:15,fontWeight:'600'},pnlPositive:{color:'#28d17c',fontWeight:'900'},pnlNegative:{color:'#e05252',fontWeight:'900'},pnlZero:{color:'#f0a52b',fontWeight:'900'},
  refresh:{minHeight:48,borderRadius:10,borderWidth:1,borderColor:'#3b4350',alignItems:'center',justifyContent:'center'},refreshText:{color:'#fff',fontWeight:'900'},
  meta:{color:'#8f98a8',fontSize:11,fontWeight:'900'},time:{color:'#fff',fontWeight:'600',marginTop:-9},ap:{color:'#707988',fontSize:11},
-  aiCard:{backgroundColor:'#151a22',borderWidth:1,borderColor:'#2b323e',borderRadius:14,padding:17,gap:12},extraProviderHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},extraProviderRemove:{width:30,height:30,borderRadius:8,borderWidth:1,borderColor:'#5a3038',alignItems:'center',justifyContent:'center'},extraProviderRemoveText:{color:'#e05252',fontSize:24,fontWeight:'700',lineHeight:25},clearKeyButton:{width:32,height:42,alignItems:'center',justifyContent:'center'},clearKeyText:{color:'#e05252',fontSize:21,fontWeight:'900'},addProviderButton:{minHeight:58,borderRadius:12,borderWidth:1,borderColor:'#596273',borderStyle:'dashed',backgroundColor:'#151a22',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:12},addProviderText:{color:'#fff',fontWeight:'900',fontSize:13},addProviderPlus:{color:'#28d17c',fontSize:27,fontWeight:'900'},providerChoice:{minHeight:48,borderRadius:9,borderWidth:1,borderColor:'#303744',backgroundColor:'#0f131a',paddingHorizontal:13,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},aiTitle:{color:'#fff',fontSize:14,fontWeight:'900'},aiProvider:{color:'#f0b429',fontSize:12,fontWeight:'900'},aiLabel:{color:'#8f98a8',fontSize:11,fontWeight:'900'},aiTestButton:{minHeight:48,borderRadius:10,backgroundColor:'#222a38',borderWidth:1,borderColor:'#3b4350',alignItems:'center',justifyContent:'center'},aiTestButtonText:{color:'#fff',fontWeight:'900'},aiResult:{backgroundColor:'#0f131a',borderWidth:1,borderColor:'#303744',borderRadius:10,padding:13,gap:7},aiResultLabel:{color:'#8f98a8',fontSize:10,fontWeight:'900'},aiResultText:{color:'#fff',fontSize:14,lineHeight:20,fontWeight:'600'},
+  aiCard:{backgroundColor:'#151a22',borderWidth:1,borderColor:'#2b323e',borderRadius:14,padding:17,gap:12},providerCardHeader:{minHeight:44,flexDirection:'row',alignItems:'center',gap:8},providerCardModel:{color:'#f0b429',fontSize:11,fontWeight:'800',flex:1},providerCardArrow:{color:'#fff',fontSize:16,fontWeight:'900',width:24,textAlign:'center'},borradorIcon:{width:21,height:21},providerSettingsModal:{width:'100%',height:'88%',backgroundColor:'#0b0e13',borderWidth:1,borderColor:'#3b4350',borderRadius:15,overflow:'hidden'},providerSettingsHeader:{minHeight:58,paddingHorizontal:16,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:'#2b323e'},providerSettingsTitle:{color:'#fff',fontSize:16,fontWeight:'900',flex:1},providerSettingsClose:{width:42,height:42,alignItems:'center',justifyContent:'center'},providerSettingsCloseText:{color:'#e05252',fontSize:26,fontWeight:'900'},providerSettingsScroll:{flex:1},providerSettingsContent:{padding:14,gap:12,paddingBottom:24},extraProviderHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},extraProviderRemove:{width:30,height:30,borderRadius:8,borderWidth:1,borderColor:'#5a3038',alignItems:'center',justifyContent:'center'},extraProviderRemoveText:{color:'#e05252',fontSize:24,fontWeight:'700',lineHeight:25},clearKeyButton:{width:32,height:42,alignItems:'center',justifyContent:'center'},clearKeyText:{color:'#e05252',fontSize:21,fontWeight:'900'},addProviderButton:{minHeight:58,borderRadius:12,borderWidth:1,borderColor:'#596273',borderStyle:'dashed',backgroundColor:'#151a22',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:12},addProviderText:{color:'#fff',fontWeight:'900',fontSize:13},addProviderPlus:{color:'#28d17c',fontSize:27,fontWeight:'900'},providerChoice:{minHeight:48,borderRadius:9,borderWidth:1,borderColor:'#303744',backgroundColor:'#0f131a',paddingHorizontal:13,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},aiTitle:{color:'#fff',fontSize:14,fontWeight:'900'},aiProvider:{color:'#f0b429',fontSize:12,fontWeight:'900'},aiLabel:{color:'#8f98a8',fontSize:11,fontWeight:'900'},aiTestButton:{minHeight:48,borderRadius:10,backgroundColor:'#222a38',borderWidth:1,borderColor:'#3b4350',alignItems:'center',justifyContent:'center'},aiTestButtonText:{color:'#fff',fontWeight:'900'},aiResult:{backgroundColor:'#0f131a',borderWidth:1,borderColor:'#303744',borderRadius:10,padding:13,gap:7},aiResultLabel:{color:'#8f98a8',fontSize:10,fontWeight:'900'},aiResultText:{color:'#fff',fontSize:14,lineHeight:20,fontWeight:'600'},
  githubButton:{minHeight:54,borderRadius:12,borderWidth:1,borderColor:'#3b4350',paddingHorizontal:16,flexDirection:'row',alignItems:'center',gap:12},githubLogo:{width:24,height:24},githubText:{color:'#fff',fontWeight:'900',flex:1},githubVersion:{color:'#9da6b5',fontWeight:'800'},change:{color:'#dce1e9',fontSize:13,lineHeight:20},buildFilterRow:{flexDirection:'row',gap:8,marginTop:-7},buildFilterButton:{width:44,height:36,borderRadius:9,borderWidth:1,borderColor:'#3b4350',backgroundColor:'#151a22',alignItems:'center',justifyContent:'center',opacity:0.45},buildFilterCancelledOn:{borderColor:'#9da6b5',backgroundColor:'#303744',opacity:1},buildFilterFailedOn:{borderColor:'#e05252',backgroundColor:'#351a1e',opacity:1},buildFilterSuccessOn:{borderColor:'#28d17c',backgroundColor:'#10251b',opacity:1},buildFilterIcon:{fontSize:20,fontWeight:'900',lineHeight:22},buildFilterCancelledText:{color:'#9da6b5'},buildFilterFailedText:{color:'#e05252'},buildFilterSuccessText:{color:'#28d17c'},buildHistory:{width:'100%',gap:9},buildCard:{width:'100%',minWidth:0,flexDirection:'row',alignItems:'flex-start',gap:10,backgroundColor:'#151a22',borderWidth:1,borderColor:'#2b323e',borderRadius:12,padding:13},buildDescription:{flex:1,minWidth:0,flexShrink:1,color:'#dce1e9',fontSize:13,lineHeight:19},buildSuccess:{color:'#28d17c',fontSize:13,fontWeight:'900',minWidth:58},buildFailure:{color:'#e05252',fontSize:13,fontWeight:'900',minWidth:58},buildPending:{color:'#9da6b5',fontSize:13,fontWeight:'900',minWidth:58},
  saveIntervalButton:{minHeight:46,borderRadius:10,borderWidth:1,borderColor:'#3b4350',alignItems:'center',justifyContent:'center',backgroundColor:'#151a22'},saveIntervalText:{color:'#fff',fontWeight:'900',fontSize:12},
  intervalCard:{backgroundColor:'#151a22',borderWidth:1,borderColor:'#2b323e',borderRadius:14,padding:17,gap:12},intervalHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},clockButton:{width:40,height:40,borderRadius:20,alignItems:'center',justifyContent:'center'},clockOn:{color:'#28d17c',fontSize:25,fontWeight:'900'},clockOff:{color:'#e05252',fontSize:22,fontWeight:'900'},intervalTitle:{color:'#fff',fontSize:14,fontWeight:'800'},select:{minHeight:44,borderWidth:1,borderColor:'#3b4350',borderRadius:9,paddingHorizontal:12,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#0f131a'},selectText:{color:'#fff',fontWeight:'700'},selectArrow:{color:'#9da6b5',fontSize:12},menu:{borderWidth:1,borderColor:'#3b4350',borderRadius:9,backgroundColor:'#0f131a',overflow:'hidden'},menuItem:{paddingHorizontal:13,paddingVertical:12},menuText:{color:'#fff',fontWeight:'700'},sliderRow:{flexDirection:'row',alignItems:'center',gap:8},sliderMin:{color:'#9da6b5',fontSize:11,fontWeight:'800'},sliderMax:{color:'#9da6b5',fontSize:11,fontWeight:'800'},sliderTrack:{flex:1,height:32,borderRadius:16,backgroundColor:'transparent',position:'relative',justifyContent:'center'},sliderEnabled:{opacity:1},sliderDisabled:{opacity:0.4},sliderRail:{position:'absolute',left:9,right:9,top:13,height:6,borderRadius:3,backgroundColor:'#303744'},sliderFill:{position:'absolute',left:9,top:13,height:6,borderRadius:3,backgroundColor:'#fff'},sliderThumb:{position:'absolute',top:7,width:18,height:18,borderRadius:9,backgroundColor:'#fff',marginLeft:-9},intervalValue:{color:'#9da6b5',fontSize:11,fontWeight:'700'},
