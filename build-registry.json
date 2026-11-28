@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T22:19:28Z",
+  "generated_at": "2026-11-28T22:24:00Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -5541,6 +5541,43 @@
       "created_at": "2026-11-28T22:09:48Z",
       "updated_at": "2026-11-28T22:17:19Z",
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46195244644",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 319,
+      "run_id": 46196213485,
+      "status": "completed",
+      "conclusion": "failure",
+      "display_title": "feat(neural): move providers and improve idea/import popups",
+      "event": "push",
+      "branch": "main",
+      "sha": "f2ec0826f10fe0f3d629c0fadce29cd8f435f969",
+      "created_at": "2026-11-28T22:21:08Z",
+      "updated_at": "2026-11-28T22:21:50Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46196213485",
+      "failed_step": "TypeScript check",
+      "failed_steps": [
+        {
+          "job": "build",
+          "step": "TypeScript check",
+          "started_at": "2026-11-28T22:21:44Z",
+          "completed_at": "2026-11-28T22:21:45Z"
+        }
+      ]
+    },
+    {
+      "run_number": 320,
+      "run_id": 46196228927,
+      "status": "in_progress",
+      "conclusion": null,
+      "display_title": "fix(neural): place providers below analysis panel",
+      "event": "push",
+      "branch": "main",
+      "sha": "c12e991964b010c64a0a3ab2782f06a6a085ff0e",
+      "created_at": "2026-11-28T22:21:19Z",
+      "updated_at": "2026-11-28T22:21:53Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46196228927",
       "failed_step": null,
       "failed_steps": []
     }
