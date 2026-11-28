@@ -148,17 +148,17 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  const latestConsensus=useMemo(()=>[...messages].reverse().find(m=>m.kind==='consensus')??null,[messages]);
  const latestConsensusData=useMemo(()=>latestConsensus?parseStructuredAnswer(latestConsensus.answer):null,[latestConsensus]);
  const latestAgentResults=useMemo(()=>{const consensus=latestConsensus;if(!consensus)return [];const index=messages.findIndex(m=>m.id===consensus.id);if(index<0)return [];return messages.slice(0,index).filter(m=>m.question===consensus.question&&m.kind!=='consensus'&&!m.error).slice(-activeProviders.length).map(m=>({message:m,parsed:parseStructuredAnswer(m.answer)})).filter(x=>x.parsed!==null) as Array<{message:ChatMessage;parsed:NonNullable<ReturnType<typeof parseStructuredAnswer>>}>},[messages,latestConsensus,activeProviders.length]);
- const tradeVisible=Boolean(latestConsensus&&latestConsensusData&&latestConsensusData.signal!=='WAIT'&&tradeDismissedConsensusId!==latestConsensus.id);
+ const tradeVisible=Boolean(latestConsensus&&latestConsensusData&&latestConsensusData.signal!=='WAIT'&&tradeDismissedConsensusId!==latestConsensus?.id);
  useEffect(()=>{if(latestConsensusData&&latestConsensusData.signal!=='WAIT'){setTradeEntry(latestConsensusData.entry==null?'':String(latestConsensusData.entry));setTradeTp(latestConsensusData.tp==null?'':String(latestConsensusData.tp));setTradeSl(latestConsensusData.sl==null?'':String(latestConsensusData.sl));setTradeVolume('0.01');setTradeDismissedConsensusId(null);}},[latestConsensus?.id]);
  async function confirmConsensusLimitOrder(){
-   if(!latestConsensusData||latestConsensusData.signal==='WAIT'||tradeSubmitting)return;
+   const consensus=latestConsensus;if(!consensus||!latestConsensusData||latestConsensusData.signal==='WAIT'||tradeSubmitting)return;
    if(!credentials.apiKey||!credentials.secret||!credentials.accountId||!accessPoint){Alert.alert('CUENTA NO CONECTADA','Primero conectá tu cuenta demo de Exness.');return;}
    const pair=latestConsensusData.pair||analysisImport?.symbol||'';
    if(!pair||!tradeEntry.trim()){Alert.alert('ORDEN LIMIT','El precio de entrada del consenso es obligatorio.');return;}
    const volume=tradeVolume.trim()||'0.01';
    if(!/^\d+(?:\.\d+)?$/.test(volume)||Number(volume)<=0){Alert.alert('ORDEN LIMIT','El volumen debe ser mayor que 0.');return;}
    setTradeSubmitting(true);
-   try{await placeLimitOrder(credentials,accessPoint,{instrument:pair,direction:latestConsensusData.signal==='BUY'?'buy':'sell',volume,price:tradeEntry.trim(),stopLoss:tradeSl.trim()||undefined,takeProfit:tradeTp.trim()||undefined});Alert.alert('ORDEN ENVIADA',latestConsensusData.signal+' LIMIT · '+pair+'\nEntrada: '+tradeEntry+'\nVolumen: '+volume+' lotes');setTradeDismissedConsensusId(latestConsensus.id);}catch(error){Alert.alert('ORDEN RECHAZADA',error instanceof Error?error.message:String(error));}finally{setTradeSubmitting(false);}
+   try{await placeLimitOrder(credentials,accessPoint,{instrument:pair,direction:latestConsensusData.signal==='BUY'?'buy':'sell',volume,price:tradeEntry.trim(),stopLoss:tradeSl.trim()||undefined,takeProfit:tradeTp.trim()||undefined});Alert.alert('ORDEN ENVIADA',latestConsensusData.signal+' LIMIT · '+pair+'\nEntrada: '+tradeEntry+'\nVolumen: '+volume+' lotes');setTradeDismissedConsensusId(consensus.id);}catch(error){Alert.alert('ORDEN RECHAZADA',error instanceof Error?error.message:String(error));}finally{setTradeSubmitting(false);}
  }
 
  async function marketContext():Promise<string>{
@@ -322,7 +322,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
       <View style={n.tradeField}><Text style={n.tradeLabel}>SL</Text><TextInput value={tradeSl} onChangeText={setTradeSl} keyboardType="decimal-pad" style={n.tradeInput}/></View>
       <View style={n.tradeField}><Text style={n.tradeLabel}>LOTES</Text><TextInput value={tradeVolume} onChangeText={setTradeVolume} keyboardType="decimal-pad" style={n.tradeInput}/></View>
      </View>
-     <View style={n.tradeButtons}><Pressable onPress={()=>setTradeDismissedConsensusId(latestConsensus.id)} style={n.tradeCancel}><Text style={n.tradeCancelText}>CANCELAR</Text></Pressable><Pressable disabled={tradeSubmitting} onPress={()=>void confirmConsensusLimitOrder()} style={[n.tradeConfirm,tradeSubmitting&&{opacity:.5}]}>{tradeSubmitting?<ActivityIndicator color="#0b0e13"/>:<Text style={n.tradeConfirmText}>CONFIRMAR</Text>}</Pressable></View>
+     <View style={n.tradeButtons}><Pressable onPress={()=>setTradeDismissedConsensusId(latestConsensus?.id??null)} style={n.tradeCancel}><Text style={n.tradeCancelText}>CANCELAR</Text></Pressable><Pressable disabled={tradeSubmitting} onPress={()=>void confirmConsensusLimitOrder()} style={[n.tradeConfirm,tradeSubmitting&&{opacity:.5}]}>{tradeSubmitting?<ActivityIndicator color="#0b0e13"/>:<Text style={n.tradeConfirmText}>CONFIRMAR</Text>}</Pressable></View>
     </View>}
     <View style={n.fullscreenQuestionBox}>
      <Text style={n.panelTitle}>ANALIZAR DATOS</Text>
