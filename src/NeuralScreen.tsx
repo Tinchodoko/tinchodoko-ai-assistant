@@ -243,19 +243,6 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
     <View style={n.headerActions} />
    </View>
 
-   <View style={n.panel}>
-    <Pressable onPress={()=>setProvidersExpanded(v=>!v)} style={n.panelHeaderToggle}>
-     <Text style={n.arrow}>{providersExpanded?'▲':'▼'}</Text>
-     <Text style={n.panelTitle}>PROVEEDORES</Text>
-     <Text style={n.historyCount}>{activeProviders.length}/{effectiveProviders.length}</Text>
-    </Pressable>
-    {providersExpanded&&<View style={n.providerGrid}>
-     {effectiveProviders.map((p,index)=><Pressable key={p.id} onPress={()=>toggleProvider(p.id)} style={[n.providerSquare,{borderColor:statusColor(p.status,activeIds.includes(p.id)),backgroundColor:p.status==='online'&&activeIds.includes(p.id)?'rgba(40,209,124,0.16)':'#0f131a'}]}>
-       <Text style={n.providerNumber}>{index+1}</Text><Image source={providerAsset(p.provider)} style={n.providerLogo} resizeMode="contain"/><Text style={[n.providerInitial,{color:statusColor(p.status,activeIds.includes(p.id))}]}>{initials(p.provider)}</Text>
-     </Pressable>)}
-    </View>}
-   </View>
-
    <View style={n.panel}><View style={n.panelHeader}><Pressable onPress={()=>setInstructionsExpanded(v=>!v)} style={n.panelHeaderToggle}><Text style={n.arrow}>{instructionsExpanded?'▲':'▼'}</Text><Text style={n.panelTitle}>INSTRUCCIONES</Text></Pressable><Pressable onPress={()=>{setInstructionsDraft(instructions);setInstructionsEditorOpen(true);}} style={n.editInstructionsButton}><Text style={n.editInstructionsIcon}>✎</Text></Pressable></View>{instructionsExpanded&&<Text style={n.instructionsReadOnly}>{instructions}</Text>}</View>
 
    <View style={n.panel}>
@@ -298,6 +285,20 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
     <View style={n.questionInputContainer}><TextInput value={question} onChangeText={setQuestion} multiline placeholder="Ej.: What trend is currently visible according to the imported data?" placeholderTextColor="#6f7785" style={n.questionInput}/></View>
     <Pressable disabled={busy||!analysisImport} onPress={()=>void ask()} style={[n.askButton,n.askButtonFull,(busy||!analysisImport)&&{opacity:.5}]}>{busy?<ActivityIndicator color="#0b0e13"/>:<Text style={n.askText}>CONSULTAR</Text>}</Pressable>
    </View>
+
+   <View style={n.panel}>
+    <Pressable onPress={()=>setProvidersExpanded(v=>!v)} style={n.panelHeaderToggle}>
+     <Text style={n.arrow}>{providersExpanded?'▲':'▼'}</Text>
+     <Text style={n.panelTitle}>PROVEEDORES</Text>
+     <Text style={n.historyCount}>{activeProviders.length}/{effectiveProviders.length}</Text>
+    </Pressable>
+    {providersExpanded&&<View style={n.providerGrid}>
+     {effectiveProviders.map((p,index)=><Pressable key={p.id} onPress={()=>toggleProvider(p.id)} style={[n.providerSquare,{borderColor:statusColor(p.status,activeIds.includes(p.id)),backgroundColor:p.status==='online'&&activeIds.includes(p.id)?'rgba(40,209,124,0.16)':'#0f131a'}]}>
+       <Text style={n.providerNumber}>{index+1}</Text><Image source={providerAsset(p.provider)} style={n.providerLogo} resizeMode="contain"/><Text style={[n.providerInitial,{color:statusColor(p.status,activeIds.includes(p.id))}]}>{initials(p.provider)}</Text>
+     </Pressable>)}
+    </View>}
+   </View>
+
 
    <View style={n.panel}>
     <View style={n.panelHeader}><Pressable onPress={toggleImportsHistory} style={n.panelHeaderToggle}><Text style={n.arrow}>{importsExpanded?'▲':'▼'}</Text><Text style={n.panelTitle}>HISTORIAL DE IMPORTACIONES</Text><Text style={n.historyCount}>{imports.length}</Text></Pressable><Pressable onPress={()=>setImportFilterOpen(v=>!v)} style={n.historyIconButton}><Text style={n.historyIcon}>⌕</Text></Pressable></View>
@@ -353,7 +354,8 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
      <Pressable onPress={()=>analysisImport?clearImportedMarket():setImportPickerOpen(true)} style={[n.importSelector,analysisImport&&n.importSelectorLoaded,importSelectionLoading&&n.importSelectorLoading]}>
       <Text style={[n.importSelected,analysisImport&&n.importSelectedLoaded,importSelectionLoading&&n.importSelectedLoading]}>{importSelectionLoading?'Cargando par...':analysisImport?analysisImport.symbol+' · '+analysisImport.timeframe:'Seleccionar par y timeframe importado'}</Text>
       <Text style={[n.importArrow,analysisImport&&n.importArrowLoaded]}>{analysisImport?'✕':importSelectionLoading?'⟳':'▼'}</Text>
-     </Pressable>
+     </Pressable>    </View>
+
     <View style={n.panel}>
      <Pressable onPress={()=>setProvidersExpanded(v=>!v)} style={n.panelHeaderToggle}>
       <Text style={n.arrow}>{providersExpanded?'▲':'▼'}</Text>
