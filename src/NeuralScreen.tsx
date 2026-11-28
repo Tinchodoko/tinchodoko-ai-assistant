@@ -75,7 +75,7 @@ function safeDate(value?:string|number){if(value===undefined||value===null)retur
 function buildImportAnswer(imports:ImportLog[]){if(!imports.length)return 'Lista de importaciones\\nNo hay importaciones guardadas.';return ['Lista de importaciones',...imports.map(x=>`${x.symbol} ${x.timeframe} ${x.status} · ${x.received}/${x.requested} velas`),'Seleccione un par si desea obtener más información.'].join('\\n');}
 function isImportQuestion(text:string){return /historial.*import|importad|importacion|importaciones|qué historiales|que historiales/i.test(text);}
 
-export default function NeuralScreen({providers,runner,accountId,credentials,accessPoint}:{providers:NeuralProvider[];runner:NeuralRunner;accountId:string;credentials:Credentials;accessPoint:string}){
+export default function NeuralScreen({providers,runner,accountId,credentials,accessPoint,onOpenProviderSettings}:{providers:NeuralProvider[];runner:NeuralRunner;accountId:string;credentials:Credentials;accessPoint:string;onOpenProviderSettings:()=>void}){
  const [instructions,setInstructions]=useState(DEFAULT_INSTRUCTIONS);
  const [instructionsExpanded,setInstructionsExpanded]=useState(true);
  const [instructionsEditorOpen,setInstructionsEditorOpen]=useState(false);
@@ -240,7 +240,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  return <><ScrollView contentContainerStyle={n.content} onScrollBeginDrag={()=>{if(importPickerOpen)setImportPickerOpen(false);}}>
    <View style={n.neuralHeader}>
     <View style={n.titleRow}><Image source={require('../assets/neurona.png')} style={n.neuronLogo} resizeMode="contain"/><Text style={n.title}>ANÁLISIS DE ASISTENTES</Text></View>
-    <View style={n.headerActions} />
+    <View style={n.headerActions}><Pressable onPress={onOpenProviderSettings} style={n.headerButton}><Text style={n.headerIcon}>⚙</Text></Pressable></View>
    </View>
 
    <View style={n.panel}><View style={n.panelHeader}><Pressable onPress={()=>setInstructionsExpanded(v=>!v)} style={n.panelHeaderToggle}><Text style={n.arrow}>{instructionsExpanded?'▲':'▼'}</Text><Text style={n.panelTitle}>INSTRUCCIONES</Text></Pressable><Pressable onPress={()=>{setInstructionsDraft(instructions);setInstructionsEditorOpen(true);}} style={n.editInstructionsButton}><Text style={n.editInstructionsIcon}>✎</Text></Pressable></View>{instructionsExpanded&&<Text style={n.instructionsReadOnly}>{instructions}</Text>}</View>
