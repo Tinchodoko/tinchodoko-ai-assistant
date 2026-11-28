@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T22:25:51Z",
+  "generated_at": "2026-11-28T22:45:57Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -5587,6 +5587,51 @@
           "completed_at": "2026-11-28T22:22:26Z"
         }
       ]
+    },
+    {
+      "run_number": 321,
+      "run_id": 46198074818,
+      "status": "in_progress",
+      "conclusion": null,
+      "display_title": "feat(neural): move AI provider settings into Neural gear modal",
+      "event": "push",
+      "branch": "main",
+      "sha": "a3dfd726b6320aa79ab1329329d129213e27e2f1",
+      "created_at": "2026-11-28T22:43:28Z",
+      "updated_at": "2026-11-28T22:43:30Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46198074818",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 322,
+      "run_id": 46198077529,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "display_title": "feat(neural): open provider configuration from gear",
+      "event": "push",
+      "branch": "main",
+      "sha": "226e2009a5ff4aa62c434f4dac603dab5707ab2d",
+      "created_at": "2026-11-28T22:43:30Z",
+      "updated_at": "2026-11-28T22:43:43Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46198077529",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 323,
+      "run_id": 46198093521,
+      "status": "pending",
+      "conclusion": null,
+      "display_title": "fix(neural): correct provider collapse JSX and delete icon",
+      "event": "push",
+      "branch": "main",
+      "sha": "d5c32e36d0bf76d454d541f6518d631ff599dd5f",
+      "created_at": "2026-11-28T22:43:42Z",
+      "updated_at": "2026-11-28T22:43:43Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46198093521",
+      "failed_step": null,
+      "failed_steps": []
     }
   ]
 }
