@@ -2,11 +2,8 @@ const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODELS_URL = 'https://api.groq.com/openai/v1/models';
 export const GROQ_TEXT_MODELS = [
   { id: 'openai/gpt-oss-120b', name: 'GPT OSS 120B' },
-  { id: 'openai/gpt-oss-20b', name: 'GPT OSS 20B' },
   { id: 'qwen/qwen3.8-27b', name: 'Qwen 3.8 27B' },
-  { id: 'minimaxai/minimax-m2.7', name: 'MiniMax M2.7' },
-  { id: 'meta-models/muse-spark-open', name: 'Muse Spark Open' },
-  { id: 'openai/gpt-oss-safeguard-20b', name: 'GPT OSS Safeguard 20B' },
+  { id: 'openai/gpt-oss-20b', name: 'GPT OSS 20B' },
 ] as const;
 export const DEFAULT_GROQ_MODEL = GROQ_TEXT_MODELS[0].id;
 
