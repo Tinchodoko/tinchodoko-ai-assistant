@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T21:05:38Z",
+  "generated_at": "2026-11-28T21:44:30Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -5481,6 +5481,21 @@
       "created_at": "2026-11-28T20:58:03Z",
       "updated_at": "2026-11-28T21:03:48Z",
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46189113525",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 315,
+      "run_id": 46192328424,
+      "status": "completed",
+      "conclusion": "success",
+      "display_title": "fix(groq): use accessible production models and remove restricted pre…",
+      "event": "push",
+      "branch": "main",
+      "sha": "db6976830e5d6aca02aa171452d02864f28d2b3e",
+      "created_at": "2026-11-28T21:35:03Z",
+      "updated_at": "2026-11-28T21:42:36Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46192328424",
       "failed_step": null,
       "failed_steps": []
     }
