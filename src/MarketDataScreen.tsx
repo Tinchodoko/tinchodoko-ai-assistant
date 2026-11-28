@@ -334,6 +334,7 @@ async function editCandleQuantity(){const n=Number(candleDraft);if(!Number.isInt
   if(!accessPoint||!credentials.apiKey||!credentials.secret||!credentials.accountId){Alert.alert('CUENTA NO CONECTADA','Primero conectá tu cuenta demo de Exness.');return;}
   setAutoUpdateEnabled(true);
  }
+ useEffect(()=>{if(autoUpdateEnabled&&autoUpdateTfs.length===0)setAutoUpdateEnabled(false);},[autoUpdateEnabled,autoUpdateTfs]);
  useEffect(()=>{
   if(!autoUpdateEnabled||!autoUpdateTfs.length||!accessPoint||!credentials.apiKey||!credentials.secret||!credentials.accountId)return;
   let cancelled=false;
