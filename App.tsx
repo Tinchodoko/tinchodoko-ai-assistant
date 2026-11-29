@@ -1492,7 +1492,7 @@ export default function App() {
         </View>
       </View>
 
-        </>}      {extraProviderCards.map(card=>{
+      {extraProviderCards.map(card=>{
         const models=getProviderModels(card.provider);
         const selected=models.find(model=>model.id===card.model);
         const ready=providerReady(card.provider);
