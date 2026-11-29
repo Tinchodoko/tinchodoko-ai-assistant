@@ -129,11 +129,11 @@ export async function askOpenRouter(
 
   return withOpenRouterConcurrency(async () => {
     const modelConfig = {
-      'deepseek/deepseek-v4.1-flash-1017': { maxCompletionTokens: 768, reasoningEffort: 'none' },
-      'anthropic/claude-sonnet-5.5': { maxCompletionTokens: 384, reasoningEffort: 'none' },
-      'openai/gpt-6-luna': { maxCompletionTokens: 768, reasoningEffort: 'none' },
-      'baidu/ernie-5.5-flash-preview:free': { maxCompletionTokens: 768, reasoningEffort: 'none' },
-      'liquid/lfm-3-1.7b:free': { maxCompletionTokens: 384, reasoningEffort: 'none' },
+      'deepseek/deepseek-v4.1-flash-1017': { maxCompletionTokens: 768 },
+      'anthropic/claude-sonnet-5.5': { maxCompletionTokens: 384 },
+      'openai/gpt-6-luna': { maxCompletionTokens: 768 },
+      'baidu/ernie-5.5-flash-preview:free': { maxCompletionTokens: 768 },
+      'liquid/lfm-3-1.7b:free': { maxCompletionTokens: 384 },
     } as const;
     const config = modelConfig[model as keyof typeof modelConfig];
     const compactJsonInstruction = 'Devolvé SOLO JSON válido. No escribas explicaciones fuera del JSON. Usá exactamente los datos entregados. Formato: {"pair":"...","signal":"BUY|SELL|WAIT","reason":"...","entry":number|null,"tp":number|null,"sl":number|null}';
@@ -150,8 +150,8 @@ export async function askOpenRouter(
     });
 
     let lastError = '';
+    let requestMaxCompletionTokens = config.maxCompletionTokens;
     for (let attempt = 0; attempt < 4; attempt++) {
-      let requestMaxCompletionTokens = config.maxCompletionTokens;
       const response = await openRouterFetch(`${OPENROUTER_API_URL}/chat/completions`, key, {
         method: 'POST',
         body: requestBodyFor(requestMaxCompletionTokens),
