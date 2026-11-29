@@ -87,6 +87,15 @@ export async function validateOpenRouterApiKey(apiKey: string): Promise<void> {
   }
 }
 
+function choiceFinishReason(body: string): string | null {
+  try {
+    const data = JSON.parse(body) as { choices?: Array<{ finish_reason?: string | null }> };
+    return data.choices?.[0]?.finish_reason ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function extractOpenRouterAnswer(body: string): string {
   const data = JSON.parse(body) as {
     choices?: Array<{
@@ -119,11 +128,19 @@ export async function askOpenRouter(
   }
 
   return withOpenRouterConcurrency(async () => {
-    const maxCompletionTokens = model === 'liquid/lfm-3-1.7b:free' ? 768 : 2048;
-    const requestBody = JSON.stringify({
+    const modelConfig = {
+      'deepseek/deepseek-v4.1-flash-1017': { maxCompletionTokens: 768, reasoningEffort: 'none' },
+      'anthropic/claude-sonnet-5.5': { maxCompletionTokens: 384, reasoningEffort: 'none' },
+      'openai/gpt-6-luna': { maxCompletionTokens: 768, reasoningEffort: 'none' },
+      'baidu/ernie-5.5-flash-preview:free': { maxCompletionTokens: 768, reasoningEffort: 'none' },
+      'liquid/lfm-3-1.7b:free': { maxCompletionTokens: 384, reasoningEffort: 'none' },
+    } as const;
+    const config = modelConfig[model as keyof typeof modelConfig];
+    const compactJsonInstruction = 'Devolvé SOLO JSON válido. No escribas explicaciones fuera del JSON. Usá exactamente los datos entregados. Formato: {"pair":"...","signal":"BUY|SELL|WAIT","reason":"...","entry":number|null,"tp":number|null,"sl":number|null}';
+    const requestBodyFor = (maxCompletionTokens: number) => JSON.stringify({
       model,
       messages: [
-        { role: 'system', content: 'Respondé de forma breve y directa. Para operaciones matemáticas simples, devolvé el resultado y nada más.' },
+        { role: 'system', content: compactJsonInstruction },
         { role: 'user', content: question },
       ],
       temperature: 0.1,
@@ -134,9 +151,10 @@ export async function askOpenRouter(
 
     let lastError = '';
     for (let attempt = 0; attempt < 4; attempt++) {
+      let requestMaxCompletionTokens = config.maxCompletionTokens;
       const response = await openRouterFetch(`${OPENROUTER_API_URL}/chat/completions`, key, {
         method: 'POST',
-        body: requestBody,
+        body: requestBodyFor(requestMaxCompletionTokens),
       });
       const body = await response.text();
 
@@ -153,6 +171,10 @@ export async function askOpenRouter(
           }
         }
 
+        if (choiceFinishReason(body) === 'length' && requestMaxCompletionTokens > 256) {
+          requestMaxCompletionTokens = 256;
+          continue;
+        }
         if (attempt < 3) {
           await new Promise(resolve => setTimeout(resolve, 700 * (attempt + 1)));
           continue;
@@ -168,10 +190,19 @@ export async function askOpenRouter(
 
       lastError = `OpenRouter rechazó la consulta (${response.status}): ${parseOpenRouterError(response.status, body)}`;
 
-      const retryable402 = response.status === 402 && errorMetadata?.limit_source === 'openrouter_in_flight_budget';
+      const retryable402InFlight = response.status === 402 && errorMetadata?.limit_source === 'openrouter_in_flight_budget';
+      const retryable402Cost = response.status === 402 && errorMetadata?.limit_source !== 'openrouter_in_flight_budget';
       const retryable429 = response.status === 429;
       const retryable5xx = [500, 502, 503, 504].includes(response.status);
-      if (!(retryable402 || retryable429 || retryable5xx) || attempt === 3) break;
+      if (retryable402Cost) {
+        if (requestMaxCompletionTokens > 256) {
+          requestMaxCompletionTokens = 256;
+          continue;
+        }
+        break;
+      }
+
+      if (!(retryable402InFlight || retryable429 || retryable5xx) || attempt === 3) break;
 
       const delay = retryDelaySeconds(response.headers, attempt);
       await new Promise(resolve => setTimeout(resolve, delay * 1000));
