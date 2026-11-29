@@ -450,6 +450,27 @@ export default function App() {
   function removeApiKey(provider:AiProvider,id:string){if(id==='api-1')return;setApiKeys(current=>({...current,[provider]:current[provider].filter(item=>item.id!==id).map((item,index)=>({...item,id:'api-'+(index+1)}))}));setSelectedApiByProvider(current=>({...current,[provider]:current[provider]===id?'api-1':current[provider]}));}
   function toggleApiVisibility(provider:AiProvider,id:string){setApiKeys(current=>({...current,[provider]:current[provider].map(item=>item.id===id?{...item,visible:!item.visible}:item)}));}
   function selectedApiLabel(provider:AiProvider):string{const id=selectedApiByProvider[provider];return id&&apiKeys[provider].some(item=>item.id===id)?id.replace('api-','API - '):'SIN API';}
+  function renderProviderModelSelector(provider:AiProvider,model:string){
+    const menuId='model-'+provider;
+    const models=getProviderModels(provider);
+    const setModel=(modelId:string)=>{
+      if(modelUsedByOther(provider,modelId,model))return;
+      if(provider==='groq'){setGroqModel(modelId);SecureStore.setItemAsync('tinchodoko.groq.model',modelId).catch(()=>{});}
+      else if(provider==='gemini'){setGeminiModel(modelId);SecureStore.setItemAsync('tinchodoko.gemini.model',modelId).catch(()=>{});}
+      else if(provider==='nvidia'){setNvidiaModel(modelId);SecureStore.setItemAsync('tinchodoko.nvidia.model',modelId).catch(()=>{});}
+      else if(provider==='cloudflare'){setCloudflareModel(modelId);SecureStore.setItemAsync('tinchodoko.cloudflare.model',modelId).catch(()=>{});}
+      else {setOpenrouterModel(modelId);SecureStore.setItemAsync('tinchodoko.openrouter.model',modelId).catch(()=>{});}
+      setExtraProviderMenuId(null);
+    };
+    return <View style={{gap:8}}>
+      <Text style={s.aiLabel}>MODELO</Text>
+      <Pressable onPress={()=>setExtraProviderMenuId(current=>current===menuId?null:menuId)} style={s.select}>
+        <Text style={s.selectText}>{models.find(item=>item.id===model)?.name??model}</Text>
+        <Text style={s.selectArrow}>{extraProviderMenuId===menuId?'▲':'▼'}</Text>
+      </Pressable>
+      {extraProviderMenuId===menuId&&<View style={s.menu}>{models.filter(item=>!modelUsedByOther(provider,item.id,model)).map(item=><Pressable key={item.id} onPress={()=>setModel(item.id)} style={s.menuItem}><Text style={[s.menuText,item.id===model&&{fontWeight:'900'}]}>{item.name}</Text></Pressable>)}</View>}
+    </View>;
+  }
   function providerReady(provider:AiProvider):boolean {
     if(provider==='groq')return !!groqApiKey.trim()&&groqStatus==='online';
     if(provider==='gemini')return !!geminiApiKey.trim()&&geminiStatus==='online';
@@ -1398,7 +1419,6 @@ export default function App() {
           const selectedId=selectedApiByProvider[provider];
           const hasSelection=!!selectedId&&apiKeys[provider].some(item=>item.id===selectedId&&item.apiKey.trim());
           const model=provider==='groq'?groqModel:provider==='gemini'?GEMINI_MODEL:provider==='nvidia'?nvidiaModel:provider==='cloudflare'?cloudflareModel:openrouterModel;
-          const modelName=getProviderModels(provider).find(item=>item.id===model)?.name??model;
           return <View key={provider} style={s.aiCard}>
             <View style={s.providerCardHeader}><Text style={s.aiProvider}>{providerLabel(provider)}</Text><Text style={s.providerCardModel}>{modelName}</Text></View>
             <Text style={s.aiLabel}>API</Text>
@@ -1407,6 +1427,7 @@ export default function App() {
               {hasSelection&&<Pressable onPress={()=>selectApi(provider,null)} style={s.providerApiRemove}><Text style={s.providerApiRemoveText}>✕</Text></Pressable>}
             </View>
             {extraProviderMenuId===('api-'+provider)&&<View style={s.menu}>{apiEntries(provider).map(entry=><Pressable key={entry.id} onPress={()=>{selectApi(provider,entry.id);setExtraProviderMenuId(null);}} style={s.menuItem}><Text style={s.menuText}>{entry.id.replace('api-','API - ')}{entry.apiKey.trim()?'':' · SIN CLAVE'}</Text></Pressable>)}</View>}
+            {renderProviderModelSelector(provider,model)}
             <Text style={hasSelection?s.onlineText:s.offlineText}>{hasSelection?'API seleccionada: '+selectedApiLabel(provider):'No hay una API seleccionada'}</Text>
           </View>;
         })}
@@ -1447,7 +1468,7 @@ export default function App() {
   ];
   const runNeuralProvider:NeuralRunner=async(provider,question)=>{
     if(provider.provider==='groq') return askGroq(provider.apiKey,question,provider.model);
-    if(provider.provider==='gemini') return askGemini(provider.apiKey,question);
+    if(provider.provider==='gemini') return askGemini(provider.apiKey,question,provider.model);
     if(provider.provider==='nvidia') return askNvidia(provider.apiKey,question,provider.model);
     if(provider.provider==='cloudflare') return askCloudflare(provider.apiKey,provider.accountId,question,provider.model);
     return askOpenRouter(provider.apiKey,question,provider.model);
