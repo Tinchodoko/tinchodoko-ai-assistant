@@ -150,7 +150,7 @@ export async function askOpenRouter(
     });
 
     let lastError = '';
-    let requestMaxCompletionTokens = config.maxCompletionTokens;
+    let requestMaxCompletionTokens: number = config.maxCompletionTokens;
     for (let attempt = 0; attempt < 4; attempt++) {
       const response = await openRouterFetch(`${OPENROUTER_API_URL}/chat/completions`, key, {
         method: 'POST',
