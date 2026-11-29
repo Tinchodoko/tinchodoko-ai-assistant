@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-29T00:06:55Z",
+  "generated_at": "2026-11-29T00:20:24Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -5668,6 +5668,43 @@
           "completed_at": "2026-11-29T00:04:24Z"
         }
       ]
+    },
+    {
+      "run_number": 325,
+      "run_id": 46205679658,
+      "status": "completed",
+      "conclusion": "failure",
+      "display_title": "fix(neural): remove invalid literal newline in state declarations",
+      "event": "push",
+      "branch": "main",
+      "sha": "46ca1f65e37dbe37c1a7f5a74ad43a7f48f5b300",
+      "created_at": "2026-11-29T00:17:37Z",
+      "updated_at": "2026-11-29T00:18:15Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46205679658",
+      "failed_step": "TypeScript check",
+      "failed_steps": [
+        {
+          "job": "build",
+          "step": "TypeScript check",
+          "started_at": "2026-11-29T00:18:11Z",
+          "completed_at": "2026-11-29T00:18:12Z"
+        }
+      ]
+    },
+    {
+      "run_number": 326,
+      "run_id": 46205684971,
+      "status": "in_progress",
+      "conclusion": null,
+      "display_title": "fix(neural): parenthesize provider settings JSX expression",
+      "event": "push",
+      "branch": "main",
+      "sha": "2c0aaddd7fec2ddef89da46a73a7dc3d1565cacf",
+      "created_at": "2026-11-29T00:17:41Z",
+      "updated_at": "2026-11-29T00:18:17Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46205684971",
+      "failed_step": null,
+      "failed_steps": []
     }
   ]
 }
