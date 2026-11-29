@@ -130,10 +130,10 @@ export async function askOpenRouter(
   return withOpenRouterConcurrency(async () => {
     const modelConfig = {
       'deepseek/deepseek-v4.1-flash-1017': { maxCompletionTokens: 768 },
-      'anthropic/claude-sonnet-5.5': { maxCompletionTokens: 384 },
+      'anthropic/claude-sonnet-5.5': { maxCompletionTokens: 256 },
       'openai/gpt-6-luna': { maxCompletionTokens: 768 },
-      'baidu/ernie-5.5-flash-preview:free': { maxCompletionTokens: 768 },
-      'liquid/lfm-3-1.7b:free': { maxCompletionTokens: 384 },
+      'baidu/ernie-5.5-flash-preview:free': { maxCompletionTokens: 256 },
+      'liquid/lfm-3-1.7b:free': { maxCompletionTokens: 256 },
     } as const;
     const config = modelConfig[model as keyof typeof modelConfig];
     const compactJsonInstruction = 'Devolvé SOLO JSON válido. No escribas explicaciones fuera del JSON. Usá exactamente los datos entregados. Formato: {"pair":"...","signal":"BUY|SELL|WAIT","reason":"...","entry":number|null,"tp":number|null,"sl":number|null}';
