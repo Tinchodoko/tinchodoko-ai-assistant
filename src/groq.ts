@@ -6,10 +6,8 @@ export const GROQ_TEXT_MODELS = [
   { id: 'qwen/qwen3.8-27b', name: 'Qwen 3.8 27B' },
   { id: 'openai/gpt-oss-20b', name: 'GPT OSS 20B' },
   { id: 'openai/gpt-oss-safeguard-20b', name: 'GPT OSS Safeguard 20B' },
-  { id: 'meta-llama/llama-prompt-guard-2-22m', name: 'Llama Prompt Guard 2 22M' },
-  { id: 'meta-llama/llama-prompt-guard-2-86m', name: 'Llama Prompt Guard 2 86M' },
-  { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B Instant' },
-  { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B Versatile' },
+  { id: 'meta-models/muse-spark-open', name: 'Muse Spark Open' },
+  { id: 'minimaxai/minimax-m2.7', name: 'MiniMax M2.7' },
 ] as const;
 
 export const DEFAULT_GROQ_MODEL = GROQ_TEXT_MODELS[0].id;
@@ -78,7 +76,9 @@ export async function askGroq(
       max_completion_tokens: 512,
       ...(model === 'qwen/qwen3.8-27b'
         ? { reasoning_effort: 'none', include_reasoning: false }
-        : { reasoning_effort: 'low', include_reasoning: false }),
+        : model === 'openai/gpt-oss-20b' || model === 'openai/gpt-oss-120b'
+          ? { reasoning_effort: 'low', include_reasoning: false }
+          : { include_reasoning: false }),
     }),
   });
 
