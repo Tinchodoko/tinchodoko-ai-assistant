@@ -386,11 +386,16 @@ export default function App() {
   },[accessPoint,autoRefresh,appliedIntervalUnit,appliedIntervalValue]);
 
   function getProviderModels(provider:AiProvider):Array<{id:string;name:string}> {
-    if(provider==='groq') return GROQ_TEXT_MODELS.map(model=>({id:model.id,name:model.name}));
-    if(provider==='gemini') return [{id:GEMINI_MODEL,name:'Gemini 3.5 Flash-Lite'}];
-    if(provider==='nvidia') return NVIDIA_TEXT_MODELS.map(model=>({id:model.id,name:model.name}));
-    if(provider==='cloudflare') return CLOUDFLARE_TEXT_MODELS.map(model=>({id:model.id,name:model.name}));
-    return OPENROUTER_TEXT_MODELS.map(model=>({id:model.id,name:model.name}));
+    const models=provider==='groq'
+      ? GROQ_TEXT_MODELS.map(model=>({id:model.id,name:model.name}))
+      : provider==='gemini'
+        ? [{id:GEMINI_MODEL,name:'Gemini 3.5 Flash-Lite'}]
+        : provider==='nvidia'
+          ? NVIDIA_TEXT_MODELS.map(model=>({id:model.id,name:model.name}))
+          : provider==='cloudflare'
+            ? CLOUDFLARE_TEXT_MODELS.map(model=>({id:model.id,name:model.name}))
+            : OPENROUTER_TEXT_MODELS.map(model=>({id:model.id,name:model.name}));
+    return models.sort((a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base'}));
   }
   function providerLabel(provider:AiProvider):string {
     return provider==='groq'?'GROQ':provider==='gemini'?'GEMINI':provider==='nvidia'?'NVIDIA':provider==='cloudflare'?'CLOUDFLARE':'OPENROUTER';
@@ -441,7 +446,7 @@ export default function App() {
   }
   function removeExtraProvider(cardId:string) {setExtraProviderCards(current=>current.filter(card=>card.id!==cardId));}
   function addAllExtraProviderModels() {
-    const providers:AiProvider[]=['groq','gemini','nvidia','cloudflare','openrouter'];
+    const providers:AiProvider[]=['cloudflare','gemini','groq','nvidia','openrouter'];
     const used=new Set(selectedModelIdentities());
     const cardsToAdd:Array<ExtraProviderCard>=[];
 
@@ -1334,6 +1339,66 @@ export default function App() {
       <Pressable onPress={()=>setProviderPickerOpen(true)} style={s.addProviderButton}><Text style={s.addProviderText}>AGREGAR PROVEEDORES</Text><Text style={s.addProviderPlus}>＋</Text></Pressable>
       <ScrollView style={s.providerSettingsScroll} contentContainerStyle={s.providerSettingsContent} showsVerticalScrollIndicator={false}>
       <View style={s.aiCard}>
+        <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-cloudflare"]:!v["default-cloudflare"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>CLOUDFLARE</Text><Text style={s.providerCardModel}>{CLOUDFLARE_TEXT_MODELS.find(model=>model.id===cloudflareModel)?.name ?? cloudflareModel}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-cloudflare"]?'▼':'▲'}</Text></Pressable>
+        {!collapsedProviderCards["default-cloudflare"]&&<>
+        <Text style={s.aiLabel}>API TOKEN</Text>
+        <View style={s.row}>
+          <TextInput style={s.input} value={cloudflareApiToken} onChangeText={value=>{setCloudflareApiToken(value);if(cloudflareStatus==='online')setCloudflareStatus('offline');}} autoCapitalize="none" autoCorrect={false} secureTextEntry={!cloudflareApiVisible} placeholder="Ingresá tu API TOKEN de Cloudflare" placeholderTextColor="#6f7785"/>
+          <Pressable style={s.eye} onPress={()=>setCloudflareApiVisible(v=>!v)}><Text>{cloudflareApiVisible?'🙈':'👁️'}</Text></Pressable><Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey('cloudflare')}><Text style={s.clearKeyText}>⌫</Text></Pressable>
+        </View>
+        <Text style={s.aiLabel}>ACCOUNT ID</Text>
+        <TextInput style={s.orderInput} value={cloudflareAccountId} onChangeText={value=>{setCloudflareAccountId(value.trim());if(cloudflareStatus==='online')setCloudflareStatus('offline');}} autoCapitalize="none" autoCorrect={false} placeholder="Ingresá tu ACCOUNT ID" placeholderTextColor="#6f7785"/>
+        <Pressable disabled={cloudflareBusy} onPress={()=>void connectCloudflare()} style={[s.button,cloudflareBusy&&s.disabled]}>
+          {cloudflareBusy&&cloudflareStatus==='connecting'?<ActivityIndicator/>:<Text style={s.buttonText}>CONECTAR</Text>}
+        </Pressable>
+        <Text style={s.aiLabel}>MODELO</Text>
+        <Pressable disabled={cloudflareBusy} onPress={()=>setCloudflareModelMenu(v=>!v)} style={s.select}>
+          <Text style={s.selectText}>{CLOUDFLARE_TEXT_MODELS.find(model=>model.id===cloudflareModel)?.name ?? cloudflareModel}</Text>
+          <Text style={s.selectArrow}>{cloudflareModelMenu?'▲':'▼'}</Text>
+        </Pressable>
+        {cloudflareModelMenu&&<View style={s.menu}>
+          {CLOUDFLARE_TEXT_MODELS.filter(model=>!modelUsedByOther('cloudflare',model.id,cloudflareModel)).map(model=><Pressable key={model.id} onPress={()=>{setCloudflareModel(model.id);setCloudflareModelMenu(false);SecureStore.setItemAsync('tinchodoko.cloudflare.model',model.id).catch(()=>{});}} style={s.menuItem}>
+            <Text style={[s.menuText,model.id===cloudflareModel&&{fontWeight:'900'}]}>{model.name}</Text>
+          </Pressable>)}
+        </View>}
+        <Text style={cloudflareStatus==='online'?s.onlineText:s.offlineText}>Estado Cloudflare: {cloudflareStatus}</Text>
+        <Pressable disabled={cloudflareBusy||cloudflareStatus!=='online'} onPress={()=>void testCloudflare()} style={[s.aiTestButton,(cloudflareBusy||cloudflareStatus!=='online')&&s.disabled]}>
+          {cloudflareBusy?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
+        </Pressable>
+        <View style={s.aiResult}>
+          <Text style={s.aiResultLabel}>PREGUNTA</Text>
+          <Text style={s.aiResultText}>{cloudflareQuestion||'—'}</Text>
+          <Text style={s.aiResultLabel}>RESPUESTA</Text>
+          <Text style={s.aiResultText}>{cloudflareAnswer ? ('CLOUDFLARE - (' + (CLOUDFLARE_TEXT_MODELS.find(model=>model.id===cloudflareModel)?.name ?? cloudflareModel) + ')\n' + cloudflareAnswer) : '—'}</Text>
+        </View>
+        </>}
+      </View>
+      <View style={s.aiCard}>
+        <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-gemini"]:!v["default-gemini"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>GEMINI</Text><Text style={s.providerCardModel}>{GEMINI_MODEL}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-gemini"]?'▼':'▲'}</Text></Pressable>
+        {!collapsedProviderCards["default-gemini"]&&<>
+        <Text style={s.aiLabel}>API KEY</Text>
+        <View style={s.row}>
+          <TextInput style={s.input} value={geminiApiKey} onChangeText={value=>{setGeminiApiKey(value);if(geminiStatus==='online')setGeminiStatus('offline');}} autoCapitalize="none" autoCorrect={false} secureTextEntry={!geminiApiVisible} placeholder="Ingresá tu API KEY de Gemini" placeholderTextColor="#6f7785"/>
+          <Pressable style={s.eye} onPress={()=>setGeminiApiVisible(v=>!v)}><Text>{geminiApiVisible?'🙈':'👁️'}</Text></Pressable><Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey('gemini')}><Text style={s.clearKeyText}>⌫</Text></Pressable>
+        </View>
+        <Pressable disabled={geminiBusy} onPress={()=>void connectGemini()} style={[s.button,geminiBusy&&s.disabled]}>
+          {geminiBusy&&geminiStatus==='connecting'?<ActivityIndicator/>:<Text style={s.buttonText}>CONECTAR</Text>}
+        </Pressable>
+        <Text style={s.aiLabel}>MODELO</Text>
+        <View style={s.select}><Text style={s.selectText}>Gemini 3.5 Flash-Lite</Text><Text style={s.selectArrow}>•</Text></View>
+        <Text style={geminiStatus==='online'?s.onlineText:s.offlineText}>Estado Gemini: {geminiStatus}</Text>
+        <Pressable disabled={geminiBusy||geminiStatus!=='online'} onPress={()=>void testGemini()} style={[s.aiTestButton,(geminiBusy||geminiStatus!=='online')&&s.disabled]}>
+          {geminiBusy&&geminiStatus==='online'?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
+        </Pressable>
+        <View style={s.aiResult}>
+          <Text style={s.aiResultLabel}>PREGUNTA</Text>
+          <Text style={s.aiResultText}>{geminiQuestion||'—'}</Text>
+          <Text style={s.aiResultLabel}>RESPUESTA</Text>
+          <Text style={s.aiResultText}>{geminiAnswer ? ('GEMINI - (' + GEMINI_MODEL + ')\n' + geminiAnswer) : '—'}</Text>
+        </View>
+        </>}
+      </View>
+      <View style={s.aiCard}>
         <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-groq"]:!v["default-groq"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>GROQ</Text><Text style={s.providerCardModel}>{GROQ_TEXT_MODELS.find(model=>model.id===groqModel)?.name ?? groqModel}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-groq"]?'▼':'▲'}</Text></Pressable>
         {!collapsedProviderCards["default-groq"]&&<>
         <Text style={s.aiLabel}>API KEY</Text>
@@ -1363,31 +1428,6 @@ export default function App() {
           <Text style={s.aiResultText}>{groqQuestion||'—'}</Text>
           <Text style={s.aiResultLabel}>RESPUESTA</Text>
           <Text style={s.aiResultText}>{groqAnswer ? ('GROQ - (' + (GROQ_TEXT_MODELS.find(model=>model.id===groqModel)?.name ?? groqModel) + ')\n' + groqAnswer) : '—'}</Text>
-        </View>
-        </>}
-      </View>
-      <View style={s.aiCard}>
-        <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-gemini"]:!v["default-gemini"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>GEMINI</Text><Text style={s.providerCardModel}>{GEMINI_MODEL}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-gemini"]?'▼':'▲'}</Text></Pressable>
-        {!collapsedProviderCards["default-gemini"]&&<>
-        <Text style={s.aiLabel}>API KEY</Text>
-        <View style={s.row}>
-          <TextInput style={s.input} value={geminiApiKey} onChangeText={value=>{setGeminiApiKey(value);if(geminiStatus==='online')setGeminiStatus('offline');}} autoCapitalize="none" autoCorrect={false} secureTextEntry={!geminiApiVisible} placeholder="Ingresá tu API KEY de Gemini" placeholderTextColor="#6f7785"/>
-          <Pressable style={s.eye} onPress={()=>setGeminiApiVisible(v=>!v)}><Text>{geminiApiVisible?'🙈':'👁️'}</Text></Pressable><Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey('gemini')}><Text style={s.clearKeyText}>⌫</Text></Pressable>
-        </View>
-        <Pressable disabled={geminiBusy} onPress={()=>void connectGemini()} style={[s.button,geminiBusy&&s.disabled]}>
-          {geminiBusy&&geminiStatus==='connecting'?<ActivityIndicator/>:<Text style={s.buttonText}>CONECTAR</Text>}
-        </Pressable>
-        <Text style={s.aiLabel}>MODELO</Text>
-        <View style={s.select}><Text style={s.selectText}>Gemini 3.5 Flash-Lite</Text><Text style={s.selectArrow}>•</Text></View>
-        <Text style={geminiStatus==='online'?s.onlineText:s.offlineText}>Estado Gemini: {geminiStatus}</Text>
-        <Pressable disabled={geminiBusy||geminiStatus!=='online'} onPress={()=>void testGemini()} style={[s.aiTestButton,(geminiBusy||geminiStatus!=='online')&&s.disabled]}>
-          {geminiBusy&&geminiStatus==='online'?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
-        </Pressable>
-        <View style={s.aiResult}>
-          <Text style={s.aiResultLabel}>PREGUNTA</Text>
-          <Text style={s.aiResultText}>{geminiQuestion||'—'}</Text>
-          <Text style={s.aiResultLabel}>RESPUESTA</Text>
-          <Text style={s.aiResultText}>{geminiAnswer ? ('GEMINI - (' + GEMINI_MODEL + ')\n' + geminiAnswer) : '—'}</Text>
         </View>
         </>}
       </View>
@@ -1425,41 +1465,6 @@ export default function App() {
         </>}
       </View>
       <View style={s.aiCard}>
-        <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-cloudflare"]:!v["default-cloudflare"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>CLOUDFLARE</Text><Text style={s.providerCardModel}>{CLOUDFLARE_TEXT_MODELS.find(model=>model.id===cloudflareModel)?.name ?? cloudflareModel}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-cloudflare"]?'▼':'▲'}</Text></Pressable>
-        {!collapsedProviderCards["default-cloudflare"]&&<>
-        <Text style={s.aiLabel}>API TOKEN</Text>
-        <View style={s.row}>
-          <TextInput style={s.input} value={cloudflareApiToken} onChangeText={value=>{setCloudflareApiToken(value);if(cloudflareStatus==='online')setCloudflareStatus('offline');}} autoCapitalize="none" autoCorrect={false} secureTextEntry={!cloudflareApiVisible} placeholder="Ingresá tu API TOKEN de Cloudflare" placeholderTextColor="#6f7785"/>
-          <Pressable style={s.eye} onPress={()=>setCloudflareApiVisible(v=>!v)}><Text>{cloudflareApiVisible?'🙈':'👁️'}</Text></Pressable><Pressable style={s.clearKeyButton} onPress={()=>confirmDeleteApiKey('cloudflare')}><Text style={s.clearKeyText}>⌫</Text></Pressable>
-        </View>
-        <Text style={s.aiLabel}>ACCOUNT ID</Text>
-        <TextInput style={s.orderInput} value={cloudflareAccountId} onChangeText={value=>{setCloudflareAccountId(value.trim());if(cloudflareStatus==='online')setCloudflareStatus('offline');}} autoCapitalize="none" autoCorrect={false} placeholder="Ingresá tu ACCOUNT ID" placeholderTextColor="#6f7785"/>
-        <Pressable disabled={cloudflareBusy} onPress={()=>void connectCloudflare()} style={[s.button,cloudflareBusy&&s.disabled]}>
-          {cloudflareBusy&&cloudflareStatus==='connecting'?<ActivityIndicator/>:<Text style={s.buttonText}>CONECTAR</Text>}
-        </Pressable>
-        <Text style={s.aiLabel}>MODELO</Text>
-        <Pressable disabled={cloudflareBusy} onPress={()=>setCloudflareModelMenu(v=>!v)} style={s.select}>
-          <Text style={s.selectText}>{CLOUDFLARE_TEXT_MODELS.find(model=>model.id===cloudflareModel)?.name ?? cloudflareModel}</Text>
-          <Text style={s.selectArrow}>{cloudflareModelMenu?'▲':'▼'}</Text>
-        </Pressable>
-        {cloudflareModelMenu&&<View style={s.menu}>
-          {CLOUDFLARE_TEXT_MODELS.filter(model=>!modelUsedByOther('cloudflare',model.id,cloudflareModel)).map(model=><Pressable key={model.id} onPress={()=>{setCloudflareModel(model.id);setCloudflareModelMenu(false);SecureStore.setItemAsync('tinchodoko.cloudflare.model',model.id).catch(()=>{});}} style={s.menuItem}>
-            <Text style={[s.menuText,model.id===cloudflareModel&&{fontWeight:'900'}]}>{model.name}</Text>
-          </Pressable>)}
-        </View>}
-        <Text style={cloudflareStatus==='online'?s.onlineText:s.offlineText}>Estado Cloudflare: {cloudflareStatus}</Text>
-        <Pressable disabled={cloudflareBusy||cloudflareStatus!=='online'} onPress={()=>void testCloudflare()} style={[s.aiTestButton,(cloudflareBusy||cloudflareStatus!=='online')&&s.disabled]}>
-          {cloudflareBusy?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
-        </Pressable>
-        <View style={s.aiResult}>
-          <Text style={s.aiResultLabel}>PREGUNTA</Text>
-          <Text style={s.aiResultText}>{cloudflareQuestion||'—'}</Text>
-          <Text style={s.aiResultLabel}>RESPUESTA</Text>
-          <Text style={s.aiResultText}>{cloudflareAnswer ? ('CLOUDFLARE - (' + (CLOUDFLARE_TEXT_MODELS.find(model=>model.id===cloudflareModel)?.name ?? cloudflareModel) + ')\n' + cloudflareAnswer) : '—'}</Text>
-        </View>
-        </>}
-      </View>
-      <View style={s.aiCard}>
         <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-openrouter"]:!v["default-openrouter"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>OPENROUTER</Text><Text style={s.providerCardModel}>{OPENROUTER_TEXT_MODELS.find(model=>model.id===openrouterModel)?.name ?? openrouterModel}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-openrouter"]?'▼':'▲'}</Text></Pressable>
         {!collapsedProviderCards["default-openrouter"]&&<>
         <Text style={s.aiLabel}>API KEY</Text>
@@ -1493,7 +1498,13 @@ export default function App() {
         </>}
       </View>
 
-      {extraProviderCards.map(card=>{
+      {extraProviderCards.slice().sort((a,b)=>{
+        const providerCompare=providerLabel(a.provider).localeCompare(providerLabel(b.provider),'es',{sensitivity:'base'});
+        if(providerCompare!==0)return providerCompare;
+        const modelA=getProviderModels(a.provider).find(model=>model.id===a.model)?.name??a.model;
+        const modelB=getProviderModels(b.provider).find(model=>model.id===b.model)?.name??b.model;
+        return modelA.localeCompare(modelB,'es',{sensitivity:'base'});
+      }).map(card=>{
         const models=getProviderModels(card.provider);
         const selected=models.find(model=>model.id===card.model);
         const ready=providerReady(card.provider);
