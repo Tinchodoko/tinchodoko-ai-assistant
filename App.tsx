@@ -5,7 +5,7 @@ import { loadCredentials, saveCredentials } from './src/storage';
 import { BUILD_INFO } from './src/buildInfo';
 import { BUILD_HISTORY_FALLBACK } from './src/buildHistory';
 import { askGroq, validateGroqApiKey, GROQ_TEXT_MODELS, DEFAULT_GROQ_MODEL } from './src/groq';
-import { askGemini, validateGeminiApiKey, GEMINI_MODEL } from './src/gemini';
+import { askGemini, validateGeminiApiKey, GEMINI_TEXT_MODELS, GEMINI_MODEL } from './src/gemini';
 import { askNvidia, validateNvidiaApiKey, NVIDIA_TEXT_MODELS, DEFAULT_NVIDIA_MODEL } from './src/nvidia';
 import { askCloudflare, validateCloudflareCredentials, CLOUDFLARE_TEXT_MODELS, DEFAULT_CLOUDFLARE_MODEL } from './src/cloudflare';
 import { askOpenRouter, validateOpenRouterApiKey, OPENROUTER_TEXT_MODELS, DEFAULT_OPENROUTER_MODEL } from './src/openrouter';
@@ -150,6 +150,8 @@ export default function App() {
   const [geminiBusy,setGeminiBusy]=useState(false);
   const [geminiQuestion,setGeminiQuestion]=useState('');
   const [geminiAnswer,setGeminiAnswer]=useState('');
+  const [geminiModel,setGeminiModel]=useState<string>(GEMINI_MODEL);
+  const [geminiModelMenu,setGeminiModelMenu]=useState(false);
   const [nvidiaApiKey,setNvidiaApiKey]=useState('');
   const [nvidiaApiVisible,setNvidiaApiVisible]=useState(false);
   const [nvidiaStatus,setNvidiaStatus]=useState<'offline'|'online'|'connecting'>('offline');
@@ -282,6 +284,7 @@ export default function App() {
       if (raw && GROQ_TEXT_MODELS.some(model=>model.id===raw)) setGroqModel(raw);
     }).catch(()=>{});
     SecureStore.getItemAsync('tinchodoko.gemini.apiKey').then(raw=>{if(raw){setGeminiApiKey(raw);setGeminiStatus('online');}}).catch(()=>{});
+    SecureStore.getItemAsync('tinchodoko.gemini.model').then(raw=>{if(raw && GEMINI_TEXT_MODELS.some(model=>model.id===raw)) setGeminiModel(raw);}).catch(()=>{});
     SecureStore.getItemAsync('tinchodoko.nvidia.apiKey').then(raw=>{if(raw){setNvidiaApiKey(raw);setNvidiaStatus('online');}}).catch(()=>{});
     SecureStore.getItemAsync('tinchodoko.nvidia.model').then(raw=>{if(raw && NVIDIA_TEXT_MODELS.some(model=>model.id===raw)) setNvidiaModel(raw);}).catch(()=>{});
     SecureStore.getItemAsync('tinchodoko.cloudflare.apiToken').then(raw=>{if(raw){setCloudflareApiToken(raw);setCloudflareStatus('online');}}).catch(()=>{});
@@ -512,7 +515,7 @@ export default function App() {
     try{
       let answer='';
       if(card.provider==='groq')answer=await askGroq(card.apiKey,question,card.model);
-      else if(card.provider==='gemini')answer=await askGemini(card.apiKey,question);
+      else if(card.provider==='gemini')answer=await askGemini(card.apiKey,question,card.model);
       else if(card.provider==='nvidia')answer=await askNvidia(card.apiKey,question,card.model);
       else if(card.provider==='cloudflare')answer=await askCloudflare(card.apiKey,card.accountId,question,card.model);
       else answer=await askOpenRouter(card.apiKey,question,card.model);
@@ -564,8 +567,9 @@ export default function App() {
     if (!key) { Alert.alert('GEMINI','Ingresá una API KEY de Gemini.'); return; }
     setGeminiBusy(true); setGeminiStatus('connecting');
     try {
-      await validateGeminiApiKey(key);
+      await validateGeminiApiKey(key,geminiModel);
       await SecureStore.setItemAsync('tinchodoko.gemini.apiKey',key);
+      await SecureStore.setItemAsync('tinchodoko.gemini.model',geminiModel);
       setGeminiStatus('online'); setGeminiAnswer(''); setGeminiQuestion('');
       Alert.alert('Gemini','Conexión establecida correctamente.');
     } catch(e) {
@@ -587,7 +591,7 @@ export default function App() {
     try {
       const question=generateGeminiMathQuestion();
       setGeminiQuestion(question); setGeminiAnswer('');
-      const answer=await askGemini(key,question);
+      const answer=await askGemini(key,question,geminiModel);
       setGeminiAnswer(answer); setGeminiStatus('online');
     } catch(e) {
       setGeminiStatus('offline'); setGeminiAnswer(e instanceof Error?e.message:String(e));
@@ -1374,7 +1378,7 @@ export default function App() {
         </>}
       </View>
       <View style={s.aiCard}>
-        <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-gemini"]:!v["default-gemini"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>GEMINI</Text><Text style={s.providerCardModel}>{GEMINI_MODEL}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-gemini"]?'▼':'▲'}</Text></Pressable>
+        <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-gemini"]:!v["default-gemini"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>GEMINI</Text><Text style={s.providerCardModel}>{GEMINI_TEXT_MODELS.find(model=>model.id===geminiModel)?.name ?? geminiModel}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-gemini"]?'▼':'▲'}</Text></Pressable>
         {!collapsedProviderCards["default-gemini"]&&<>
         <Text style={s.aiLabel}>API KEY</Text>
         <View style={s.row}>
@@ -1385,7 +1389,15 @@ export default function App() {
           {geminiBusy&&geminiStatus==='connecting'?<ActivityIndicator/>:<Text style={s.buttonText}>CONECTAR</Text>}
         </Pressable>
         <Text style={s.aiLabel}>MODELO</Text>
-        <View style={s.select}><Text style={s.selectText}>Gemini 3.5 Flash-Lite</Text><Text style={s.selectArrow}>•</Text></View>
+        <Pressable disabled={geminiBusy} onPress={()=>setGeminiModelMenu(v=>!v)} style={s.select}>
+          <Text style={s.selectText}>{GEMINI_TEXT_MODELS.find(model=>model.id===geminiModel)?.name ?? geminiModel}</Text>
+          <Text style={s.selectArrow}>{geminiModelMenu?'▲':'▼'}</Text>
+        </Pressable>
+        {geminiModelMenu&&<View style={s.menu}>
+          {GEMINI_TEXT_MODELS.filter(model=>!modelUsedByOther('gemini',model.id,geminiModel)).map(model=><Pressable key={model.id} onPress={()=>{setGeminiModel(model.id);setGeminiModelMenu(false);SecureStore.setItemAsync('tinchodoko.gemini.model',model.id).catch(()=>{});}} style={s.menuItem}>
+            <Text style={[s.menuText,model.id===geminiModel&&{fontWeight:'900'}]}>{model.name}</Text>
+          </Pressable>)}
+        </View>}
         <Text style={geminiStatus==='online'?s.onlineText:s.offlineText}>Estado Gemini: {geminiStatus}</Text>
         <Pressable disabled={geminiBusy||geminiStatus!=='online'} onPress={()=>void testGemini()} style={[s.aiTestButton,(geminiBusy||geminiStatus!=='online')&&s.disabled]}>
           {geminiBusy&&geminiStatus==='online'?<ActivityIndicator color="#fff"/>:<Text style={s.aiTestButtonText}>TEST</Text>}
@@ -1394,7 +1406,7 @@ export default function App() {
           <Text style={s.aiResultLabel}>PREGUNTA</Text>
           <Text style={s.aiResultText}>{geminiQuestion||'—'}</Text>
           <Text style={s.aiResultLabel}>RESPUESTA</Text>
-          <Text style={s.aiResultText}>{geminiAnswer ? ('GEMINI - (' + GEMINI_MODEL + ')\n' + geminiAnswer) : '—'}</Text>
+          <Text style={s.aiResultText}>{geminiAnswer ? ('GEMINI - (' + (GEMINI_TEXT_MODELS.find(model=>model.id===geminiModel)?.name ?? geminiModel) + ')\n' + geminiAnswer) : '—'}</Text>
         </View>
         </>}
       </View>
