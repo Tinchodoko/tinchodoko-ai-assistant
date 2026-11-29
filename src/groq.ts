@@ -5,7 +5,6 @@ export const GROQ_TEXT_MODELS = [
   { id: 'openai/gpt-oss-120b', name: 'GPT OSS 120B' },
   { id: 'qwen/qwen3.8-27b', name: 'Qwen 3.8 27B' },
   { id: 'openai/gpt-oss-20b', name: 'GPT OSS 20B' },
-  { id: 'openai/gpt-oss-safeguard-20b', name: 'GPT OSS Safeguard 20B' },
 ] as const;
 
 export const DEFAULT_GROQ_MODEL = GROQ_TEXT_MODELS[0].id;
@@ -58,7 +57,6 @@ export async function askGroq(
   const key = apiKey.trim();
   if (!key) throw new Error('No hay una API KEY de Groq guardada.');
 
-  const isSafeguard = model === 'openai/gpt-oss-safeguard-20b';
   const response = await groqFetch(GROQ_API_URL, key, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -67,15 +65,12 @@ export async function askGroq(
       messages: [
         {
           role: 'system',
-          content: isSafeguard
-            ? 'Analizá el mercado y devolvé SOLO JSON válido con signal BUY, SELL o WAIT, reason breve, entry, tp y sl. Usá los datos e indicadores entregados. No inventes datos.'
-            : 'Respondé de forma breve y directa. Para operaciones matemáticas simples, devolvé el resultado y nada más.',
+          content: 'Respondé de forma breve y directa. Para operaciones matemáticas simples, devolvé el resultado y nada más.',
         },
         { role: 'user', content: question },
       ],
       temperature: 0.1,
-      max_completion_tokens: isSafeguard ? 256 : 512,
-      ...(isSafeguard ? { response_format: { type: 'json_object' } } : {}),
+      max_completion_tokens: 512,
       ...(model === 'qwen/qwen3.8-27b'
         ? { reasoning_effort: 'none', include_reasoning: false }
         : model === 'openai/gpt-oss-20b' || model === 'openai/gpt-oss-120b'
@@ -94,35 +89,10 @@ export async function askGroq(
       choices?: Array<{ message?: { content?: string | null } }>;
     };
     const answer = data.choices?.[0]?.message?.content?.trim();
-    if (!answer) {
-      if (isSafeguard) {
-        const retryResponse = await groqFetch(GROQ_API_URL, key, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            model,
-            messages: [
-              { role: 'system', content: 'Devolvé SOLO JSON válido. Elegí BUY, SELL o WAIT usando únicamente los datos entregados. Formato: {"signal":"BUY|SELL|WAIT","reason":"breve","entry":number|null,"tp":number|null,"sl":number|null}.' },
-              { role: 'user', content: question },
-            ],
-            temperature: 0,
-            max_completion_tokens: 256,
-            response_format: { type: 'json_object' },
-          }),
-        });
-        const retryBody = await retryResponse.text();
-        if (!retryResponse.ok) throw new Error(`Groq rechazó el reintento: ${parseGroqError(retryResponse.status, retryBody)}`);
-        const retryData = JSON.parse(retryBody) as { choices?: Array<{ message?: { content?: string | null } }> };
-        const retryAnswer = retryData.choices?.[0]?.message?.content?.trim();
-        if (retryAnswer) return retryAnswer;
-      }
-      throw new Error('Groq respondió sin contenido.');
-    }
+    if (!answer) throw new Error('Groq respondió sin contenido.');
     return answer;
   } catch (error) {
-    if (error instanceof Error && error.message !== 'Groq respondió sin contenido.') {
-      throw new Error('Respuesta inválida de Groq.');
-    }
-    throw error;
+    if (error instanceof Error && error.message === 'Groq respondió sin contenido.') throw error;
+    throw new Error('Respuesta inválida de Groq.');
   }
 }
