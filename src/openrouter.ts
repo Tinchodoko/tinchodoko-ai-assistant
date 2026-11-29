@@ -1,5 +1,39 @@
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1';
 
+let openRouterActiveRequests = 0;
+const openRouterQueue: Array<() => void> = [];
+const OPENROUTER_MAX_CONCURRENCY = 2;
+
+async function withOpenRouterConcurrency<T>(task: () => Promise<T>): Promise<T> {
+  if (openRouterActiveRequests >= OPENROUTER_MAX_CONCURRENCY) {
+    await new Promise<void>(resolve => openRouterQueue.push(resolve));
+  }
+  openRouterActiveRequests += 1;
+  try {
+    return await task();
+  } finally {
+    openRouterActiveRequests -= 1;
+    openRouterQueue.shift()?.();
+  }
+}
+
+function retryDelaySeconds(headers: Headers, attempt: number): number {
+  const retryAfter = headers.get('retry-after');
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds)) return Math.max(1, Math.min(seconds, 30));
+  }
+  const reset = headers.get('x-ratelimit-reset');
+  if (reset) {
+    const raw = Number(reset);
+    if (Number.isFinite(raw)) {
+      const ms = raw > 1_000_000_000_000 ? raw - Date.now() : raw * 1000;
+      if (ms > 0) return Math.min(30, ms / 1000 + 1);
+    }
+  }
+  return Math.min(12, 1.5 * Math.pow(2, attempt));
+}
+
 export const OPENROUTER_TEXT_MODELS = [
   { id: 'deepseek/deepseek-v4.1-flash-1017', name: 'DeepSeek V4.1 Flash 1017' },
   { id: 'anthropic/claude-sonnet-5.5', name: 'Claude Sonnet 5.5' },
@@ -84,44 +118,65 @@ export async function askOpenRouter(
     throw new Error('El modelo seleccionado no está habilitado en esta integración.');
   }
 
-  const requestBody = JSON.stringify({
-    model,
-    messages: [
-      { role: 'system', content: 'Respondé de forma breve y directa. Para operaciones matemáticas simples, devolvé el resultado y nada más.' },
-      { role: 'user', content: question },
-    ],
-    temperature: 0.1,
-    max_completion_tokens: 2048,
-    stream: false,
-    provider: { allow_fallbacks: true, sort: 'throughput' },
-  });
-
-  let lastError = '';
-  for (let attempt=0; attempt<3; attempt++) {
-    const response = await openRouterFetch(`${OPENROUTER_API_URL}/chat/completions`, key, {
-      method: 'POST',
-      body: requestBody,
+  return withOpenRouterConcurrency(async () => {
+    const maxCompletionTokens = model === 'liquid/lfm-3-1.7b:free' ? 768 : 2048;
+    const requestBody = JSON.stringify({
+      model,
+      messages: [
+        { role: 'system', content: 'Respondé de forma breve y directa. Para operaciones matemáticas simples, devolvé el resultado y nada más.' },
+        { role: 'user', content: question },
+      ],
+      temperature: 0.1,
+      max_completion_tokens: maxCompletionTokens,
+      stream: false,
+      provider: { allow_fallbacks: true, sort: 'throughput' },
     });
-    const body = await response.text();
-    if (response.ok) {
-      try {
-        const answer=extractOpenRouterAnswer(body);
-        if (answer) return answer;
-        lastError='OpenRouter devolvió una respuesta vacía.';
-        if (attempt<2) { await new Promise(resolve=>setTimeout(resolve,900*(attempt+1))); continue; }
-        throw new Error(lastError);
-      } catch(error) {
-        if(error instanceof Error && error.message.startsWith('OpenRouter devolvió una respuesta vacía')) {
-          lastError=error.message;
-          if (attempt<2) { await new Promise(resolve=>setTimeout(resolve,900*(attempt+1))); continue; }
-          throw error;
+
+    let lastError = '';
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const response = await openRouterFetch(`${OPENROUTER_API_URL}/chat/completions`, key, {
+        method: 'POST',
+        body: requestBody,
+      });
+      const body = await response.text();
+
+      if (response.ok) {
+        try {
+          const answer = extractOpenRouterAnswer(body);
+          if (answer) return answer;
+          lastError = 'OpenRouter devolvió una respuesta vacía.';
+        } catch (error) {
+          if (error instanceof Error && error.message.startsWith('OpenRouter devolvió una respuesta vacía')) {
+            lastError = error.message;
+          } else {
+            throw new Error('OpenRouter devolvió una respuesta JSON inválida.');
+          }
         }
-        throw new Error('OpenRouter devolvió una respuesta JSON inválida.');
+
+        if (attempt < 3) {
+          await new Promise(resolve => setTimeout(resolve, 700 * (attempt + 1)));
+          continue;
+        }
+        throw new Error(lastError);
       }
+
+      let errorMetadata: { limit_source?: string } | undefined;
+      try {
+        const parsed = JSON.parse(body) as { error?: { metadata?: { limit_source?: string } } };
+        errorMetadata = parsed.error?.metadata;
+      } catch {}
+
+      lastError = `OpenRouter rechazó la consulta (${response.status}): ${parseOpenRouterError(response.status, body)}`;
+
+      const retryable402 = response.status === 402 && errorMetadata?.limit_source === 'openrouter_in_flight_budget';
+      const retryable429 = response.status === 429;
+      const retryable5xx = [500, 502, 503, 504].includes(response.status);
+      if (!(retryable402 || retryable429 || retryable5xx) || attempt === 3) break;
+
+      const delay = retryDelaySeconds(response.headers, attempt);
+      await new Promise(resolve => setTimeout(resolve, delay * 1000));
     }
-    lastError=`OpenRouter rechazó la consulta (${response.status}): ${parseOpenRouterError(response.status,body)}`;
-    if (![429,500,502,503,504].includes(response.status) || attempt===2) break;
-    await new Promise(resolve=>setTimeout(resolve,900*(attempt+1)));
-  }
-  throw new Error(lastError);
+
+    throw new Error(lastError);
+  });
 }
