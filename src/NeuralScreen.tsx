@@ -228,11 +228,21 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
    setQuestion('');
    if(isImportQuestion(q)){setMessages(current=>[...current,{id:`q-${Date.now()}`,provider:'TS',model:'TypeScript',question:q,answer:buildImportAnswer(imports),ms:0,at:Date.now()}]);return;}
    if(!activeProviders.length){Alert.alert('PROVEEDORES','No hay proveedores activos para consultar.');return;}
-   const prompt=`SYSTEM INSTRUCTIONS:\\n${instructions}\\n\\nUSER QUESTION:\\n${q}${await marketContext()}\\n\\nFollow the system instructions exactly. Analyze the selected imported market data when provided.\\nDo not invent market data that is not included in the selected data.`;
+   const market=await marketContext();
+   const prompt=`SYSTEM INSTRUCTIONS:\\n${instructions}\\n\\nUSER QUESTION:\\n${q}${market}\\n\\nFollow the system instructions exactly. Analyze the selected imported market data when provided.\\nDo not invent market data that is not included in the selected data.`;
+   const safeguardPrompt=`ANALYSIS PROFILE: MODERATE.
+Return ONLY valid JSON:
+{"pair":"PAIR","signal":"BUY|SELL|WAIT","reason":"concise reason","entry":number|null,"tp":number|null,"sl":number|null}
+Use ALL available OHLC, volume and indicator values from the market data. Available indicators: VOL, RSI14, ATR14, EMA20, EMA50, ADX14, MACD, MACDSIG, MACD HIST, BBUP, BBMID, BBLOW, BBWIDTH, Z-SCORE.
+Do not invent missing data. For WAIT, entry/tp/sl must be null.
+USER QUESTION: ${q}${market}`;
    setBusy(true);const started=Date.now();
    const results=await Promise.all(activeProviders.map(async provider=>{
      const t0=Date.now();setRuntimeStatus(s=>({...s,[provider.id]:'connecting'}));
-     try{const answer=await runner(provider,prompt);const ms=Date.now()-t0;setRuntimeStatus(s=>({...s,[provider.id]:'online'}));return{id:`${provider.id}-${Date.now()}-${Math.random()}`,provider:providerLabel(provider.provider),model:provider.model,question:q,answer,ms,error:false,at:started};}
+     try{
+       const providerPrompt=provider.provider==='groq'&&provider.model==='openai/gpt-oss-safeguard-20b'?safeguardPrompt:prompt;
+       const answer=await runner(provider,providerPrompt);const ms=Date.now()-t0;setRuntimeStatus(s=>({...s,[provider.id]:'online'}));return{id:`${provider.id}-${Date.now()}-${Math.random()}`,provider:providerLabel(provider.provider),model:provider.model,question:q,answer,ms,error:false,at:started};
+     }
      catch(error){const ms=Date.now()-t0;setRuntimeStatus(s=>({...s,[provider.id]:'error'}));return{id:`${provider.id}-${Date.now()}-${Math.random()}`,provider:providerLabel(provider.provider),model:provider.model,question:q,answer:error instanceof Error?error.message:String(error),ms,error:true,at:started};}
    }));
    const consensus=buildConsensus(results,q);setMessages(current=>[...current,...results,consensus]);setBusy(false);
