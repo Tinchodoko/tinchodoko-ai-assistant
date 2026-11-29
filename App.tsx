@@ -1364,7 +1364,6 @@ export default function App() {
           <Text style={s.aiResultLabel}>RESPUESTA</Text>
           <Text style={s.aiResultText}>{groqAnswer ? ('GROQ - (' + (GROQ_TEXT_MODELS.find(model=>model.id===groqModel)?.name ?? groqModel) + ')\n' + groqAnswer) : '—'}</Text>
         </View>
-      </View>
         </>}
       </View>
       <View style={s.aiCard}>
@@ -1390,7 +1389,6 @@ export default function App() {
           <Text style={s.aiResultLabel}>RESPUESTA</Text>
           <Text style={s.aiResultText}>{geminiAnswer ? ('GEMINI - (' + GEMINI_MODEL + ')\n' + geminiAnswer) : '—'}</Text>
         </View>
-      </View>
         </>}
       </View>
       <View style={s.aiCard}>
@@ -1424,7 +1422,6 @@ export default function App() {
           <Text style={s.aiResultLabel}>RESPUESTA</Text>
           <Text style={s.aiResultText}>{nvidiaAnswer ? ('NVIDIA - (' + (NVIDIA_TEXT_MODELS.find(model=>model.id===nvidiaModel)?.name ?? nvidiaModel) + ')\n' + nvidiaAnswer) : '—'}</Text>
         </View>
-      </View>
         </>}
       </View>
       <View style={s.aiCard}>
@@ -1460,7 +1457,6 @@ export default function App() {
           <Text style={s.aiResultLabel}>RESPUESTA</Text>
           <Text style={s.aiResultText}>{cloudflareAnswer ? ('CLOUDFLARE - (' + (CLOUDFLARE_TEXT_MODELS.find(model=>model.id===cloudflareModel)?.name ?? cloudflareModel) + ')\n' + cloudflareAnswer) : '—'}</Text>
         </View>
-      </View>
         </>}
       </View>
       <View style={s.aiCard}>
@@ -1527,9 +1523,8 @@ export default function App() {
             <Text style={s.aiResultLabel}>PREGUNTA</Text><Text style={s.aiResultText}>{card.question||'—'}</Text>
             <Text style={s.aiResultLabel}>RESPUESTA</Text><Text style={s.aiResultText}>{card.answer?(`${providerLabel(card.provider)} - (${selected?.name??card.model})\n`+card.answer):'—'}</Text>
           </View>
-        </View>
-        </>}
-        </View>;
+          </>}
+      </View>;
       })}
       </ScrollView>
     </View>
