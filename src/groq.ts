@@ -6,8 +6,6 @@ export const GROQ_TEXT_MODELS = [
   { id: 'qwen/qwen3.8-27b', name: 'Qwen 3.8 27B' },
   { id: 'openai/gpt-oss-20b', name: 'GPT OSS 20B' },
   { id: 'openai/gpt-oss-safeguard-20b', name: 'GPT OSS Safeguard 20B' },
-  { id: 'meta-models/muse-spark-open', name: 'Muse Spark Open' },
-  { id: 'minimaxai/minimax-m2.7', name: 'MiniMax M2.7' },
 ] as const;
 
 export const DEFAULT_GROQ_MODEL = GROQ_TEXT_MODELS[0].id;
