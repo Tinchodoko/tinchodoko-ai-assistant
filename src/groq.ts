@@ -58,6 +58,7 @@ export async function askGroq(
   const key = apiKey.trim();
   if (!key) throw new Error('No hay una API KEY de Groq guardada.');
 
+  const isSafeguard = model === 'openai/gpt-oss-safeguard-20b';
   const response = await groqFetch(GROQ_API_URL, key, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -66,12 +67,14 @@ export async function askGroq(
       messages: [
         {
           role: 'system',
-          content: 'Respondé de forma breve y directa. Para operaciones matemáticas simples, devolvé el resultado y nada más.',
+          content: isSafeguard
+            ? 'Analizá el mercado y devolvé SOLO JSON válido con signal BUY, SELL o WAIT, reason breve, entry, tp y sl. Usá los datos e indicadores entregados. No inventes datos.'
+            : 'Respondé de forma breve y directa. Para operaciones matemáticas simples, devolvé el resultado y nada más.',
         },
         { role: 'user', content: question },
       ],
       temperature: 0.1,
-      max_completion_tokens: 512,
+      max_completion_tokens: isSafeguard ? 128 : 512,
       ...(model === 'qwen/qwen3.8-27b'
         ? { reasoning_effort: 'none', include_reasoning: false }
         : model === 'openai/gpt-oss-20b' || model === 'openai/gpt-oss-120b'
