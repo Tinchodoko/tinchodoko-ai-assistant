@@ -93,7 +93,6 @@ export async function askOpenRouter(
     temperature: 0.1,
     max_completion_tokens: 2048,
     stream: false,
-    response_format: { type: 'json_object' },
     provider: { allow_fallbacks: true, sort: 'throughput' },
   });
 
