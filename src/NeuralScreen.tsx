@@ -93,7 +93,8 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  const [historyExpanded,setHistoryExpanded]=useState(true);
  const [historyFullscreen,setHistoryFullscreen]=useState(false);
  const [importsExpanded,setImportsExpanded]=useState(true);
- const [suggestionsOpen,setSuggestionsOpen]=useState(false);\n const [importSelectionLoading,setImportSelectionLoading]=useState(false);
+ const [suggestionsOpen,setSuggestionsOpen]=useState(false);
+ const [importSelectionLoading,setImportSelectionLoading]=useState(false);
  const [uiLoaded,setUiLoaded]=useState(false);
  const [refreshingImports,setRefreshingImports]=useState<Record<string,'loading'|'success'|'error'>>({});
  const [importFilterOpen,setImportFilterOpen]=useState(false);
