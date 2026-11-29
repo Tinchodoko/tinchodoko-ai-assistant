@@ -1328,7 +1328,7 @@ export default function App() {
     </View>
   );
 
-  const renderProviderSettingsModal = () => providerSettingsOpen ? <View style={s.modalBackdrop}>
+  const renderProviderSettingsModal = () => providerSettingsOpen ? (<View style={s.modalBackdrop}>
     <View style={s.providerSettingsModal}>
       <View style={s.providerSettingsHeader}><Text style={s.providerSettingsTitle}>Configuración de Proveedores</Text><Pressable onPress={()=>setProviderSettingsOpen(false)} style={s.providerSettingsClose}><Text style={s.providerSettingsCloseText}>✕</Text></Pressable></View>
       <Pressable onPress={()=>setProviderPickerOpen(true)} style={s.addProviderButton}><Text style={s.addProviderText}>AGREGAR PROVEEDORES</Text><Text style={s.addProviderPlus}>＋</Text></Pressable>
@@ -1533,7 +1533,7 @@ export default function App() {
       })}
       </ScrollView>
     </View>
-  </View> : null;
+  </View>) : null;
   const renderTradeModals = () => <>
     {tradeAction?.kind==='edit' && <View style={s.modalBackdrop}>
       <View style={s.modalCard}>
