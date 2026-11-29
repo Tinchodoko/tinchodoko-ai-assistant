@@ -74,7 +74,8 @@ export async function askGroq(
         { role: 'user', content: question },
       ],
       temperature: 0.1,
-      max_completion_tokens: isSafeguard ? 128 : 512,
+      max_completion_tokens: isSafeguard ? 256 : 512,
+      ...(isSafeguard ? { response_format: { type: 'json_object' } } : {}),
       ...(model === 'qwen/qwen3.8-27b'
         ? { reasoning_effort: 'none', include_reasoning: false }
         : model === 'openai/gpt-oss-20b' || model === 'openai/gpt-oss-120b'
@@ -93,7 +94,30 @@ export async function askGroq(
       choices?: Array<{ message?: { content?: string | null } }>;
     };
     const answer = data.choices?.[0]?.message?.content?.trim();
-    if (!answer) throw new Error('Groq respondió sin contenido.');
+    if (!answer) {
+      if (isSafeguard) {
+        const retryResponse = await groqFetch(GROQ_API_URL, key, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: 'system', content: 'Devolvé SOLO JSON válido. Elegí BUY, SELL o WAIT usando únicamente los datos entregados. Formato: {"signal":"BUY|SELL|WAIT","reason":"breve","entry":number|null,"tp":number|null,"sl":number|null}.' },
+              { role: 'user', content: question },
+            ],
+            temperature: 0,
+            max_completion_tokens: 256,
+            response_format: { type: 'json_object' },
+          }),
+        });
+        const retryBody = await retryResponse.text();
+        if (!retryResponse.ok) throw new Error(`Groq rechazó el reintento: ${parseGroqError(retryResponse.status, retryBody)}`);
+        const retryData = JSON.parse(retryBody) as { choices?: Array<{ message?: { content?: string | null } }> };
+        const retryAnswer = retryData.choices?.[0]?.message?.content?.trim();
+        if (retryAnswer) return retryAnswer;
+      }
+      throw new Error('Groq respondió sin contenido.');
+    }
     return answer;
   } catch (error) {
     if (error instanceof Error && error.message !== 'Groq respondió sin contenido.') {
