@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-29T15:01:57Z",
+  "generated_at": "2026-11-29T15:30:45Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -5934,6 +5934,51 @@
       "created_at": "2026-11-29T14:45:06Z",
       "updated_at": "2026-11-29T14:59:36Z",
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46274545266",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 341,
+      "run_id": 46278566029,
+      "status": "in_progress",
+      "conclusion": null,
+      "display_title": "fix(openrouter): tune model budgets and handle cost/length failures",
+      "event": "push",
+      "branch": "main",
+      "sha": "5dab13de0500c25c129264066d2b1be5d2b508bd",
+      "created_at": "2026-11-29T15:28:03Z",
+      "updated_at": "2026-11-29T15:28:06Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46278566029",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 342,
+      "run_id": 46278569247,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "display_title": "fix(groq): harden Safeguard JSON response handling",
+      "event": "push",
+      "branch": "main",
+      "sha": "c62f546b84f9c34894088025831c1f364f44822f",
+      "created_at": "2026-11-29T15:28:05Z",
+      "updated_at": "2026-11-29T15:28:13Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46278569247",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 343,
+      "run_id": 46278580600,
+      "status": "pending",
+      "conclusion": null,
+      "display_title": "fix(openrouter): persist reduced token budget across retries",
+      "event": "push",
+      "branch": "main",
+      "sha": "f0c08ef0cf921e0a021f2c2a92988036d270fbd9",
+      "created_at": "2026-11-29T15:28:12Z",
+      "updated_at": "2026-11-29T15:28:13Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46278580600",
       "failed_step": null,
       "failed_steps": []
     }
