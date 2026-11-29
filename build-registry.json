@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-29T03:39:00Z",
+  "generated_at": "2026-11-29T04:00:45Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -5769,6 +5769,36 @@
       "created_at": "2026-11-29T03:29:22Z",
       "updated_at": "2026-11-29T03:37:12Z",
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46220576309",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 330,
+      "run_id": 46222225492,
+      "status": "completed",
+      "conclusion": "success",
+      "display_title": "fix(groq): use current text models and model-safe reasoning",
+      "event": "push",
+      "branch": "main",
+      "sha": "8da914c57b333f6a03833902c38140370ea24ec2",
+      "created_at": "2026-11-29T03:51:26Z",
+      "updated_at": "2026-11-29T03:58:55Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46222225492",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 331,
+      "run_id": 46222229947,
+      "status": "in_progress",
+      "conclusion": null,
+      "display_title": "fix(openrouter): return normal text for provider tests",
+      "event": "push",
+      "branch": "main",
+      "sha": "ad5847ec4c6e994db03de3ab56600905dcec671d",
+      "created_at": "2026-11-29T03:51:30Z",
+      "updated_at": "2026-11-29T03:58:57Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46222229947",
       "failed_step": null,
       "failed_steps": []
     }
