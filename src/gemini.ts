@@ -1,5 +1,10 @@
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
-export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+export const GEMINI_TEXT_MODELS = [
+  { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite' },
+  { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash' },
+  { id: 'gemini-4-argon', name: 'Gemini 4 Argon' },
+] as const;
+export const GEMINI_MODEL = GEMINI_TEXT_MODELS[0].id;
 
 function parseGeminiError(status: number, body: string): string {
   try {
@@ -25,11 +30,12 @@ async function geminiFetch(
   });
 }
 
-export async function validateGeminiApiKey(apiKey: string): Promise<void> {
+export async function validateGeminiApiKey(apiKey: string, model: string = GEMINI_MODEL): Promise<void> {
   const key = apiKey.trim();
   if (!key) throw new Error('Ingresá una API KEY de Gemini.');
 
-  const response = await geminiFetch(`${GEMINI_API_URL}/${GEMINI_MODEL}`, key, { method: 'GET' });
+  if (!GEMINI_TEXT_MODELS.some(item => item.id === model)) throw new Error('El modelo seleccionado no está habilitado en esta integración.');
+  const response = await geminiFetch(`${GEMINI_API_URL}/${model}`, key, { method: 'GET' });
   const body = await response.text();
   if (!response.ok) {
     throw new Error(`Gemini rechazó la conexión: ${parseGeminiError(response.status, body)}`);
@@ -49,11 +55,13 @@ export async function validateGeminiApiKey(apiKey: string): Promise<void> {
 export async function askGemini(
   apiKey: string,
   question: string,
+  model: string = GEMINI_MODEL,
 ): Promise<string> {
   const key = apiKey.trim();
   if (!key) throw new Error('No hay una API KEY de Gemini guardada.');
+  if (!GEMINI_TEXT_MODELS.some(item => item.id === model)) throw new Error('El modelo seleccionado no está habilitado en esta integración.');
 
-  const response = await geminiFetch(`${GEMINI_API_URL}/${GEMINI_MODEL}:generateContent`, key, {
+  const response = await geminiFetch(`${GEMINI_API_URL}/${model}:generateContent`, key, {
     method: 'POST',
     body: JSON.stringify({
       systemInstruction: {
