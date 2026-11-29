@@ -183,6 +183,7 @@ export default function App() {
   const [apiKeys,setApiKeys]=useState<Record<AiProvider,ApiKeyEntry[]>>({groq:[{id:'api-1',apiKey:'',accountId:'',visible:false}],gemini:[{id:'api-1',apiKey:'',accountId:'',visible:false}],nvidia:[{id:'api-1',apiKey:'',accountId:'',visible:false}],cloudflare:[{id:'api-1',apiKey:'',accountId:'',visible:false}],openrouter:[{id:'api-1',apiKey:'',accountId:'',visible:false}]});
   const [apiKeysLoaded,setApiKeysLoaded]=useState(false);
   const [apiKeysSettingsOpen,setApiKeysSettingsOpen]=useState(false);
+  const [assistantSettingsOpen,setAssistantSettingsOpen]=useState(false);
   const [selectedApiByProvider,setSelectedApiByProvider]=useState<Record<AiProvider,string|null>>({groq:'api-1',gemini:'api-1',nvidia:'api-1',cloudflare:'api-1',openrouter:'api-1'});
   const [providerPickerOpen,setProviderPickerOpen]=useState(false);
   const [providerSettingsOpen,setProviderSettingsOpen]=useState(false);
@@ -1388,6 +1389,8 @@ export default function App() {
     </View>
   );
 
+  const renderAssistantLauncherModal = () => providerSettingsOpen ? (<View style={s.modalBackdrop}><View style={s.modalCard}><Text style={s.modalTitle}>CONFIGURACIÓN</Text><Text style={s.modalSub}>Administrá los asistentes y sus proveedores.</Text><Pressable onPress={()=>setAssistantSettingsOpen(true)} style={s.addProviderButton}><Text style={s.addProviderText}>CONFIGURACIÓN DE ASISTENTES</Text><Text style={s.addProviderPlus}>＋</Text></Pressable><Pressable onPress={()=>setProviderSettingsOpen(false)} style={s.modalCancel}><Text style={s.modalCancelText}>CERRAR</Text></Pressable></View></View>) : null;
+
   const renderApiKeysModal = () => apiKeysSettingsOpen ? (<View style={s.modalBackdrop}>
     <View style={s.providerSettingsModal}>
       <View style={s.providerSettingsHeader}><Text style={s.providerSettingsTitle}>CLAVES DE API</Text><Pressable onPress={()=>setApiKeysSettingsOpen(false)} style={s.providerSettingsClose}><Text style={s.providerSettingsCloseText}>✕</Text></Pressable></View>
@@ -1410,9 +1413,9 @@ export default function App() {
     </View>
   </View>) : null;
 
-  const renderProviderSettingsModal = () => providerSettingsOpen ? (<View style={s.modalBackdrop}>
+  const renderProviderSettingsModal = () => assistantSettingsOpen ? (<View style={s.modalBackdrop}>
     <View style={s.providerSettingsModal}>
-      <View style={s.providerSettingsHeader}><Text style={s.providerSettingsTitle}>Configuración de Asistentes</Text><Pressable onPress={()=>setProviderSettingsOpen(false)} style={s.providerSettingsClose}><Text style={s.providerSettingsCloseText}>✕</Text></Pressable></View>
+      <View style={s.providerSettingsHeader}><Text style={s.providerSettingsTitle}>Configuración de Asistentes</Text><Pressable onPress={()=>setAssistantSettingsOpen(false)} style={s.providerSettingsClose}><Text style={s.providerSettingsCloseText}>✕</Text></Pressable></View>
       <Pressable onPress={()=>setApiKeysSettingsOpen(true)} style={s.addProviderButton}><Text style={s.addProviderText}>CLAVES DE API</Text><Text style={s.addProviderPlus}>＋</Text></Pressable>
       <ScrollView style={s.providerSettingsScroll} contentContainerStyle={s.providerSettingsContent} showsVerticalScrollIndicator={false}>
         {(['cloudflare','gemini','groq','nvidia','openrouter'] as AiProvider[]).map(provider=>{
@@ -1474,7 +1477,7 @@ export default function App() {
     return askOpenRouter(provider.apiKey,question,provider.model);
   };
   return <SafeAreaView style={s.safe}>
-    {renderProviderSettingsModal()}{renderApiKeysModal()}
+    {renderAssistantLauncherModal()}{renderProviderSettingsModal()}{renderApiKeysModal()}
     <View style={s.header}><Text style={s.title}>Tinchodoko AI Assistant</Text><View style={[s.dot,status==='online'?s.green:status==='connecting'?s.yellow:s.red]}/></View>
     <View style={s.tabs}>
       <Pressable onPress={()=>{setIntervalMenu(false);setHistoryMenuOpen(false);setHistoryIntervalMenu(false);setScreen('connection');}} style={[s.tab,screen==='connection'&&s.active]}><Text style={s.tabText} adjustsFontSizeToFit minimumFontScale={0.65} numberOfLines={1}>CONEXIÓN</Text></Pressable>
