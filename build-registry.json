@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-29T19:44:54Z",
+  "generated_at": "2026-11-29T20:25:59Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -6092,6 +6092,21 @@
           "completed_at": "2026-11-29T19:40:36Z"
         }
       ]
+    },
+    {
+      "run_number": 350,
+      "run_id": 46305616116,
+      "status": "completed",
+      "conclusion": "success",
+      "display_title": "fix(neural): resolve API manager TypeScript typing errors",
+      "event": "push",
+      "branch": "main",
+      "sha": "2d21f2b8fcad9ab3f5363c967839d22be7011e0b",
+      "created_at": "2026-11-29T20:17:01Z",
+      "updated_at": "2026-11-29T20:23:37Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46305616116",
+      "failed_step": null,
+      "failed_steps": []
     }
   ]
 }
