@@ -1365,9 +1365,9 @@ export default function App() {
           <Text style={s.aiResultText}>{groqAnswer ? ('GROQ - (' + (GROQ_TEXT_MODELS.find(model=>model.id===groqModel)?.name ?? groqModel) + ')\n' + groqAnswer) : '—'}</Text>
         </View>
       </View>
-
-      
-        </>}<View style={s.aiCard}>
+        </>}
+      </View>
+      <View style={s.aiCard}>
         <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-gemini"]:!v["default-gemini"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>GEMINI</Text><Text style={s.providerCardModel}>{GEMINI_MODEL}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-gemini"]?'▼':'▲'}</Text></Pressable>
         {!collapsedProviderCards["default-gemini"]&&<>
         <Text style={s.aiLabel}>API KEY</Text>
@@ -1391,8 +1391,9 @@ export default function App() {
           <Text style={s.aiResultText}>{geminiAnswer ? ('GEMINI - (' + GEMINI_MODEL + ')\n' + geminiAnswer) : '—'}</Text>
         </View>
       </View>
-      
-        </>}<View style={s.aiCard}>
+        </>}
+      </View>
+      <View style={s.aiCard}>
         <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-nvidia"]:!v["default-nvidia"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>NVIDIA</Text><Text style={s.providerCardModel}>{NVIDIA_TEXT_MODELS.find(model=>model.id===nvidiaModel)?.name ?? nvidiaModel}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-nvidia"]?'▼':'▲'}</Text></Pressable>
         {!collapsedProviderCards["default-nvidia"]&&<>
         <Text style={s.aiLabel}>API KEY</Text>
@@ -1424,8 +1425,9 @@ export default function App() {
           <Text style={s.aiResultText}>{nvidiaAnswer ? ('NVIDIA - (' + (NVIDIA_TEXT_MODELS.find(model=>model.id===nvidiaModel)?.name ?? nvidiaModel) + ')\n' + nvidiaAnswer) : '—'}</Text>
         </View>
       </View>
-      
-        </>}<View style={s.aiCard}>
+        </>}
+      </View>
+      <View style={s.aiCard}>
         <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-cloudflare"]:!v["default-cloudflare"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>CLOUDFLARE</Text><Text style={s.providerCardModel}>{CLOUDFLARE_TEXT_MODELS.find(model=>model.id===cloudflareModel)?.name ?? cloudflareModel}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-cloudflare"]?'▼':'▲'}</Text></Pressable>
         {!collapsedProviderCards["default-cloudflare"]&&<>
         <Text style={s.aiLabel}>API TOKEN</Text>
@@ -1459,8 +1461,9 @@ export default function App() {
           <Text style={s.aiResultText}>{cloudflareAnswer ? ('CLOUDFLARE - (' + (CLOUDFLARE_TEXT_MODELS.find(model=>model.id===cloudflareModel)?.name ?? cloudflareModel) + ')\n' + cloudflareAnswer) : '—'}</Text>
         </View>
       </View>
-      
-        </>}<View style={s.aiCard}>
+        </>}
+      </View>
+      <View style={s.aiCard}>
         <Pressable onPress={()=>setCollapsedProviderCards(v=>({...v,["default-openrouter"]:!v["default-openrouter"]}))} style={s.providerCardHeader}><Text style={s.aiProvider}>OPENROUTER</Text><Text style={s.providerCardModel}>{OPENROUTER_TEXT_MODELS.find(model=>model.id===openrouterModel)?.name ?? openrouterModel}</Text><Text style={s.providerCardArrow}>{collapsedProviderCards["default-openrouter"]?'▼':'▲'}</Text></Pressable>
         {!collapsedProviderCards["default-openrouter"]&&<>
         <Text style={s.aiLabel}>API KEY</Text>
