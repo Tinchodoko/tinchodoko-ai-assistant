@@ -357,7 +357,7 @@ export default function App() {
 
   useEffect(()=>{if(!extraProvidersLoaded)return;void SecureStore.setItemAsync('tinchodoko.ai.extraProviders',JSON.stringify(extraProviderCards.map(({id,provider,model,apiKey,accountId})=>({id,provider,model,apiKey,accountId})))).catch(()=>{});},[extraProviderCards,extraProvidersLoaded]);
   useEffect(()=>{if(!apiKeysLoaded)return;void SecureStore.setItemAsync('tinchodoko.ai.apiKeys.v1',JSON.stringify({selected:selectedApiByProvider,groq:apiKeys.groq.map(({id,apiKey,accountId})=>({id,apiKey,accountId})),gemini:apiKeys.gemini.map(({id,apiKey,accountId})=>({id,apiKey,accountId})),nvidia:apiKeys.nvidia.map(({id,apiKey,accountId})=>({id,apiKey,accountId})),cloudflare:apiKeys.cloudflare.map(({id,apiKey,accountId})=>({id,apiKey,accountId})),openrouter:apiKeys.openrouter.map(({id,apiKey,accountId})=>({id,apiKey,accountId}))})).catch(()=>{});},[apiKeys,selectedApiByProvider,apiKeysLoaded]);
-  useEffect(()=>{if(!apiKeysLoaded)return;const selected=(p)=>apiKeys[p].find(x=>x.id===selectedApiByProvider[p])??apiKeys[p][0];const g=selected('groq'),ge=selected('gemini'),n=selected('nvidia'),cf=selected('cloudflare'),o=selected('openrouter');setGroqApiKey(g?.apiKey??'');setGeminiApiKey(ge?.apiKey??'');setNvidiaApiKey(n?.apiKey??'');setCloudflareApiToken(cf?.apiKey??'');setCloudflareAccountId(cf?.accountId??'');setOpenrouterApiKey(o?.apiKey??'');},[apiKeys,selectedApiByProvider,apiKeysLoaded]);
+  useEffect(()=>{if(!apiKeysLoaded)return;const selected=(p:AiProvider):ApiKeyEntry|undefined=>apiKeys[p].find((x:ApiKeyEntry)=>x.id===selectedApiByProvider[p])??apiKeys[p][0];const g=selected('groq'),ge=selected('gemini'),n=selected('nvidia'),cf=selected('cloudflare'),o=selected('openrouter');setGroqApiKey(g?.apiKey??'');setGeminiApiKey(ge?.apiKey??'');setNvidiaApiKey(n?.apiKey??'');setCloudflareApiToken(cf?.apiKey??'');setCloudflareAccountId(cf?.accountId??'');setOpenrouterApiKey(o?.apiKey??'');},[apiKeys,selectedApiByProvider,apiKeysLoaded]);
 
   // Mantiene un único flujo firmado por cuenta y se resincroniza al reconectar.
   useEffect(()=>{
@@ -1423,7 +1423,7 @@ export default function App() {
           const hasSelection=!!selectedId&&apiKeys[provider].some(item=>item.id===selectedId&&item.apiKey.trim());
           const model=provider==='groq'?groqModel:provider==='gemini'?GEMINI_MODEL:provider==='nvidia'?nvidiaModel:provider==='cloudflare'?cloudflareModel:openrouterModel;
           return <View key={provider} style={s.aiCard}>
-            <View style={s.providerCardHeader}><Text style={s.aiProvider}>{providerLabel(provider)}</Text><Text style={s.providerCardModel}>{modelName}</Text></View>
+            <View style={s.providerCardHeader}><Text style={s.aiProvider}>{providerLabel(provider)}</Text><Text style={s.providerCardModel}>{getProviderModels(provider).find(item=>item.id===model)?.name??model}</Text></View>
             <Text style={s.aiLabel}>API</Text>
             <View style={s.providerApiSelectorRow}>
               <Pressable onPress={()=>setExtraProviderMenuId(current=>current===('api-'+provider)?null:'api-'+provider)} style={s.select}><Text style={s.selectText}>{selectedApiLabel(provider)}</Text><Text style={s.selectArrow}>{extraProviderMenuId===('api-'+provider)?'▲':'▼'}</Text></Pressable>
