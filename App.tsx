@@ -1490,6 +1490,7 @@ export default function App() {
           <Text style={s.aiResultLabel}>RESPUESTA</Text>
           <Text style={s.aiResultText}>{openrouterAnswer ? ('OPENROUTER - (' + (OPENROUTER_TEXT_MODELS.find(model=>model.id===openrouterModel)?.name ?? openrouterModel) + ')\n' + openrouterAnswer) : '—'}</Text>
         </View>
+        </>}
       </View>
 
       {extraProviderCards.map(card=>{
