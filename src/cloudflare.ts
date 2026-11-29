@@ -2,7 +2,7 @@ const CLOUDFLARE_API_URL = 'https://api.cloudflare.com/client/v4';
 
 export const CLOUDFLARE_TEXT_MODELS = [
   { id: '@cf/google/gemma-4-26b-a4b-it', name: 'Gemma 4 26B A4B' },
-  { id: '@cf/ibm/granite-4.0-h-micro', name: 'Granite 4.0 H Micro' },
+  { id: '@cf/ibm-granite/granite-4.0-h-micro', name: 'Granite 4.0 H Micro' },
   { id: '@cf/meta/llama-4-scout-17b-16e-instruct', name: 'Llama 4 Scout 17B' },
 ] as const;
 
