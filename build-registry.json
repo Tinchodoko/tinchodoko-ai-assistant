@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-30T11:24:50Z",
+  "generated_at": "2026-11-30T11:44:04Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -6157,6 +6157,36 @@
       "created_at": "2026-11-30T11:16:21Z",
       "updated_at": "2026-11-30T11:22:43Z",
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46407764003",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 354,
+      "run_id": 46410859410,
+      "status": "completed",
+      "conclusion": "success",
+      "display_title": "fix(neural): restore provider test and move add-provider control insi…",
+      "event": "push",
+      "branch": "main",
+      "sha": "f314a24361fb4972f45284437ee15a3be81c2482",
+      "created_at": "2026-11-30T11:36:20Z",
+      "updated_at": "2026-11-30T11:41:56Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46410859410",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 355,
+      "run_id": 46410881412,
+      "status": "in_progress",
+      "conclusion": null,
+      "display_title": "fix(neural): show friendly provider model names",
+      "event": "push",
+      "branch": "main",
+      "sha": "dc51784a5b20792c7135854d2788936446d9766f",
+      "created_at": "2026-11-30T11:36:29Z",
+      "updated_at": "2026-11-30T11:41:58Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46410881412",
       "failed_step": null,
       "failed_steps": []
     }
