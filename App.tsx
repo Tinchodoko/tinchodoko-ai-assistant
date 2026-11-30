@@ -433,7 +433,7 @@ export default function App() {
   }
   function selectedModelIdentities(excludeCardId?:string):string[] {
     const selected:Array<{provider:AiProvider;model:string}>=[
-      {provider:'groq',model:groqModel},{provider:'gemini',model:GEMINI_MODEL},
+      {provider:'groq',model:groqModel},{provider:'gemini',model:geminiModel},
       {provider:'nvidia',model:nvidiaModel},{provider:'cloudflare',model:cloudflareModel},
       {provider:'openrouter',model:openrouterModel},
       ...extraProviderCards.filter(card=>card.id!==excludeCardId).map(card=>({provider:card.provider,model:card.model})),
