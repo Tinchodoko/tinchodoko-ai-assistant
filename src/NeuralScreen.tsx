@@ -69,6 +69,28 @@ Do not invent confirmations or market data. Be decisive according to the CURRENT
 const providerLabel=(p:AiProvider)=>({groq:'GROQ',gemini:'GEMINI',nvidia:'NVIDIA',cloudflare:'CLOUDFLARE',openrouter:'OPENROUTER'}[p]);
 const providerAsset=(p:AiProvider)=>({groq:require('../assets/groq.png'),gemini:require('../assets/gemini.png'),nvidia:require('../assets/nvidia.png'),cloudflare:require('../assets/cloudflare.png'),openrouter:require('../assets/openrouter.png')}[p]);
 const initials=(p:AiProvider)=>providerLabel(p)[0];
+const providerModelName=(model:string):string=>{
+ const names:Record<string,string>={
+  'openai/gpt-oss-120b':'GPT OSS 120B',
+  'qwen/qwen3.8-27b':'Qwen 3.8 27B',
+  'openai/gpt-oss-20b':'GPT OSS 20B',
+  'gemini-3.5-flash-lite':'Gemini 3.5 Flash-Lite',
+  'gemini-3.8-flash':'Gemini 3.8 Flash',
+  'gemini-4-argon':'Gemini 4 Argon',
+  'nvidia/nemotron-3.5-super-vl-120b-a12b':'Nemotron 3.5 Super VL 120B',
+  'nvidia/nemotron-3.5-lightning-30b-a3b':'Nemotron 3.5 Lightning 30B',
+  'nvidia/nemotron-3.5-bolt-e4b':'Nemotron 3.5 Bolt E4B',
+  '@cf/google/gemma-4-26b-a4b-it':'Gemma 4 26B A4B',
+  '@cf/ibm-granite/granite-4.0-h-micro':'Granite 4.0 H Micro',
+  '@cf/meta/llama-4-scout-17b-16e-instruct':'Llama 4 Scout 17B',
+  'deepseek/deepseek-v4.1-flash-1017':'DeepSeek V4.1 Flash 1017',
+  'anthropic/claude-sonnet-5.5':'Claude Sonnet 5.5',
+  'openai/gpt-6-luna':'GPT-6 Luna',
+  'baidu/ernie-5.5-flash-preview:free':'ERNIE 5.5 Flash Preview',
+  'liquid/lfm-3-1.7b:free':'LFM3-1.7B',
+ };
+ return names[model]??model.split('/').pop()??model;
+};
 const statusColor=(status:NeuralProvider['status'],active:boolean)=>!active?'#6d7480':status==='online'?'#28d17c':status==='error'?'#e05252':status==='connecting'?'#f0a429':'#6d7480';
 
 function safeDate(value?:string|number){if(value===undefined||value===null)return '—';const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString('es-AR',{dateStyle:'short',timeStyle:'medium'}):'—';}
@@ -305,7 +327,7 @@ USER QUESTION: ${q}${market}`;
     </Pressable>
     {providersExpanded&&<View style={n.providerGrid}>
      {effectiveProviders.map((p,index)=><Pressable key={p.id} onPress={()=>toggleProvider(p.id)} style={[n.providerSquare,{borderColor:statusColor(p.status,activeIds.includes(p.id)),backgroundColor:p.status==='online'&&activeIds.includes(p.id)?'rgba(40,209,124,0.16)':'#0f131a'}]}>
-       <Text style={n.providerNumber}>{index+1}</Text><Image source={providerAsset(p.provider)} style={n.providerLogo} resizeMode="contain"/><Text style={[n.providerInitial,{color:statusColor(p.status,activeIds.includes(p.id))}]}>{initials(p.provider)}</Text><Text style={n.providerModelText} numberOfLines={1}>{p.model}</Text>
+       <Text style={n.providerNumber}>{index+1}</Text><Image source={providerAsset(p.provider)} style={n.providerLogo} resizeMode="contain"/><Text style={[n.providerInitial,{color:statusColor(p.status,activeIds.includes(p.id))}]}>{initials(p.provider)}</Text><Text style={n.providerModelText} numberOfLines={1}>{providerModelName(p.model)}</Text>
      </Pressable>)}
     </View>}
    </View>
@@ -375,7 +397,7 @@ USER QUESTION: ${q}${market}`;
      </Pressable>
      {providersExpanded&&<View style={n.providerGrid}>
       {effectiveProviders.map((p,index)=><Pressable key={p.id} onPress={()=>toggleProvider(p.id)} style={[n.providerSquare,{borderColor:statusColor(p.status,activeIds.includes(p.id)),backgroundColor:p.status==='online'&&activeIds.includes(p.id)?'rgba(40,209,124,0.16)':'#0f131a'}]}>
-        <Text style={n.providerNumber}>{index+1}</Text><Image source={providerAsset(p.provider)} style={n.providerLogo} resizeMode="contain"/><Text style={[n.providerInitial,{color:statusColor(p.status,activeIds.includes(p.id))}]}>{initials(p.provider)}</Text><Text style={n.providerModelText} numberOfLines={1}>{p.model}</Text>
+        <Text style={n.providerNumber}>{index+1}</Text><Image source={providerAsset(p.provider)} style={n.providerLogo} resizeMode="contain"/><Text style={[n.providerInitial,{color:statusColor(p.status,activeIds.includes(p.id))}]}>{initials(p.provider)}</Text><Text style={n.providerModelText} numberOfLines={1}>{providerModelName(p.model)}</Text>
       </Pressable>)}
      </View>}
     </View>
