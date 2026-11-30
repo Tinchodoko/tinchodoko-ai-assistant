@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-30T11:19:22Z",
+  "generated_at": "2026-11-30T11:21:40Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -6111,17 +6111,24 @@
     {
       "run_number": 351,
       "run_id": 46407697364,
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "failure",
       "display_title": "fix(neural): restore assistant provider aggregator and Gemini model s…",
       "event": "push",
       "branch": "main",
       "sha": "90471e1d8a335a0762d639446bedb808c16e7724",
       "created_at": "2026-11-30T11:15:57Z",
-      "updated_at": "2026-11-30T11:16:00Z",
+      "updated_at": "2026-11-30T11:17:08Z",
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46407697364",
-      "failed_step": null,
-      "failed_steps": []
+      "failed_step": "Build signed release APK",
+      "failed_steps": [
+        {
+          "job": "build",
+          "step": "Build signed release APK",
+          "started_at": "2026-11-30T11:16:31Z",
+          "completed_at": "2026-11-30T11:17:04Z"
+        }
+      ]
     },
     {
       "run_number": 352,
@@ -6141,14 +6148,14 @@
     {
       "run_number": 353,
       "run_id": 46407764003,
-      "status": "pending",
+      "status": "in_progress",
       "conclusion": null,
       "display_title": "fix(neural): use selected Gemini model in provider identity",
       "event": "push",
       "branch": "main",
       "sha": "c61643621b618ffddcb996a37c931c8610b86655",
       "created_at": "2026-11-30T11:16:21Z",
-      "updated_at": "2026-11-30T11:16:22Z",
+      "updated_at": "2026-11-30T11:17:10Z",
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46407764003",
       "failed_step": null,
       "failed_steps": []
