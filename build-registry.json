@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-29T20:25:59Z",
+  "generated_at": "2026-11-30T11:19:22Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -6105,6 +6105,51 @@
       "created_at": "2026-11-29T20:17:01Z",
       "updated_at": "2026-11-29T20:23:37Z",
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46305616116",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 351,
+      "run_id": 46407697364,
+      "status": "in_progress",
+      "conclusion": null,
+      "display_title": "fix(neural): restore assistant provider aggregator and Gemini model s…",
+      "event": "push",
+      "branch": "main",
+      "sha": "90471e1d8a335a0762d639446bedb808c16e7724",
+      "created_at": "2026-11-30T11:15:57Z",
+      "updated_at": "2026-11-30T11:16:00Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46407697364",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 352,
+      "run_id": 46407738046,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "display_title": "fix(neural): sort providers and show model labels",
+      "event": "push",
+      "branch": "main",
+      "sha": "48c7b0ba846dab563068e77ff73876b04d3eb2e2",
+      "created_at": "2026-11-30T11:16:11Z",
+      "updated_at": "2026-11-30T11:16:22Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46407738046",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 353,
+      "run_id": 46407764003,
+      "status": "pending",
+      "conclusion": null,
+      "display_title": "fix(neural): use selected Gemini model in provider identity",
+      "event": "push",
+      "branch": "main",
+      "sha": "c61643621b618ffddcb996a37c931c8610b86655",
+      "created_at": "2026-11-30T11:16:21Z",
+      "updated_at": "2026-11-30T11:16:22Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46407764003",
       "failed_step": null,
       "failed_steps": []
     }
