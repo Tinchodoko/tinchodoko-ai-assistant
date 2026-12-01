@@ -145,7 +145,7 @@ export async function askOpenRouter(
       max_completion_tokens: maxCompletionTokens,
       stream: false,
       provider: { allow_fallbacks: true, sort: 'throughput' },
-      ...(config.disableReasoning ? { reasoning: { effort: 'none', exclude: true } } : config.reasoningEffort ? { reasoning: { effort: config.reasoningEffort, exclude: true } } : {}),
+      ...(config.disableReasoning ? { reasoning: { effort: 'none', exclude: true } } : config.reasoningEffort ? { reasoning: { effort: config.reasoningEffort } } : {}),
     });
 
     let lastError = '';
