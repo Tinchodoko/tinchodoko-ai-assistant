@@ -131,7 +131,7 @@ export async function askOpenRouter(
       'deepseek/deepseek-v4.1-flash-1017': { maxCompletionTokens: 768, disableReasoning: false },
             'openai/gpt-6-luna': { maxCompletionTokens: 768, disableReasoning: false },
       'baidu/ernie-5.5-flash-preview:free': { maxCompletionTokens: 1024, disableReasoning: true },
-      'liquid/lfm-3-1.7b:free': { maxCompletionTokens: 1024, disableReasoning: true },
+      'liquid/lfm-3-1.7b:free': { maxCompletionTokens: 1024, disableReasoning: false, reasoningEffort: 'low' },
     } as const;
     const config = modelConfig[model as keyof typeof modelConfig];
     const compactJsonInstruction = 'Devolvé SOLO JSON válido. No escribas explicaciones fuera del JSON. Usá exactamente los datos entregados. Formato: {"pair":"...","signal":"BUY|SELL|WAIT","reason":"...","entry":number|null,"tp":number|null,"sl":number|null}';
@@ -145,7 +145,7 @@ export async function askOpenRouter(
       max_completion_tokens: maxCompletionTokens,
       stream: false,
       provider: { allow_fallbacks: true, sort: 'throughput' },
-      ...(config.disableReasoning ? { reasoning: { effort: 'none', exclude: true } } : {}),
+      ...(config.disableReasoning ? { reasoning: { effort: 'none', exclude: true } } : config.reasoningEffort ? { reasoning: { effort: config.reasoningEffort, exclude: true } } : {}),
     });
 
     let lastError = '';
