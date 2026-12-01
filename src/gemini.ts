@@ -1,8 +1,6 @@
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 export const GEMINI_TEXT_MODELS = [
   { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite' },
-  { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash' },
-  { id: 'gemini-4-argon', name: 'Gemini 4 Argon' },
 ] as const;
 export const GEMINI_MODEL = GEMINI_TEXT_MODELS[0].id;
 
