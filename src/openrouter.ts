@@ -128,9 +128,9 @@ export async function askOpenRouter(
 
   return withOpenRouterConcurrency(async () => {
     const modelConfig = {
-      'deepseek/deepseek-v4.1-flash-1017': { maxCompletionTokens: 768, disableReasoning: false },
-            'openai/gpt-6-luna': { maxCompletionTokens: 768, disableReasoning: false },
-      'baidu/ernie-5.5-flash-preview:free': { maxCompletionTokens: 1024, disableReasoning: true },
+      'deepseek/deepseek-v4.1-flash-1017': { maxCompletionTokens: 768, disableReasoning: false, reasoningEffort: undefined },
+            'openai/gpt-6-luna': { maxCompletionTokens: 768, disableReasoning: false, reasoningEffort: undefined },
+      'baidu/ernie-5.5-flash-preview:free': { maxCompletionTokens: 1024, disableReasoning: true, reasoningEffort: undefined },
       'liquid/lfm-3-1.7b:free': { maxCompletionTokens: 1024, disableReasoning: false, reasoningEffort: 'low' },
     } as const;
     const config = modelConfig[model as keyof typeof modelConfig];
