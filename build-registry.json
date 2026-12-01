@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T05:23:30Z",
+  "generated_at": "2026-12-01T09:47:52Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -6464,6 +6464,102 @@
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46580555599",
       "failed_step": null,
       "failed_steps": []
+    },
+    {
+      "run_number": 372,
+      "run_id": 46618974139,
+      "status": "completed",
+      "conclusion": "failure",
+      "display_title": "fix(openrouter): enable mandatory LFM reasoning",
+      "event": "push",
+      "branch": "main",
+      "sha": "3080edcf3cce7052608889ad40213b1fcad51f28",
+      "created_at": "2026-12-01T09:41:13Z",
+      "updated_at": "2026-12-01T09:41:55Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46618974139",
+      "failed_step": "TypeScript check",
+      "failed_steps": [
+        {
+          "job": "build",
+          "step": "TypeScript check",
+          "started_at": "2026-12-01T09:41:46Z",
+          "completed_at": "2026-12-01T09:41:51Z"
+        }
+      ]
+    },
+    {
+      "run_number": 373,
+      "run_id": 46618986546,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "display_title": "fix(openrouter): keep LFM reasoning enabled",
+      "event": "push",
+      "branch": "main",
+      "sha": "a2d2536079a899db001d04f9600b13958a3c0484",
+      "created_at": "2026-12-01T09:41:18Z",
+      "updated_at": "2026-12-01T09:41:47Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46618986546",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 374,
+      "run_id": 46619066426,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "display_title": "fix(neural): correct operation volume validation",
+      "event": "push",
+      "branch": "main",
+      "sha": "200b0628f5d71a34637bd36d14ab74e96da57af9",
+      "created_at": "2026-12-01T09:41:46Z",
+      "updated_at": "2026-12-01T09:41:55Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46619066426",
+      "failed_step": null,
+      "failed_steps": []
+    },
+    {
+      "run_number": 375,
+      "run_id": 46619088040,
+      "status": "completed",
+      "conclusion": "failure",
+      "display_title": "feat(neural): add analysis delay and ignore operation",
+      "event": "push",
+      "branch": "main",
+      "sha": "e53a1ecc4e55cd3018b6a9d97ab85f2fb5bfd577",
+      "created_at": "2026-12-01T09:41:54Z",
+      "updated_at": "2026-12-01T09:42:38Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46619088040",
+      "failed_step": "TypeScript check",
+      "failed_steps": [
+        {
+          "job": "build",
+          "step": "TypeScript check",
+          "started_at": "2026-12-01T09:42:32Z",
+          "completed_at": "2026-12-01T09:42:32Z"
+        }
+      ]
+    },
+    {
+      "run_number": 376,
+      "run_id": 46619104933,
+      "status": "completed",
+      "conclusion": "failure",
+      "display_title": "fix(openrouter): type reasoning config consistently",
+      "event": "push",
+      "branch": "main",
+      "sha": "6b4c65857a3f7e8f3713214646deda562ec4c382",
+      "created_at": "2026-12-01T09:42:00Z",
+      "updated_at": "2026-12-01T09:43:10Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46619104933",
+      "failed_step": "TypeScript check",
+      "failed_steps": [
+        {
+          "job": "build",
+          "step": "TypeScript check",
+          "started_at": "2026-12-01T09:43:05Z",
+          "completed_at": "2026-12-01T09:43:06Z"
+        }
+      ]
     }
   ]
 }
