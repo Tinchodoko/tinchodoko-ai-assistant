@@ -36,7 +36,6 @@ function retryDelaySeconds(headers: Headers, attempt: number): number {
 
 export const OPENROUTER_TEXT_MODELS = [
   { id: 'deepseek/deepseek-v4.1-flash-1017', name: 'DeepSeek V4.1 Flash 1017' },
-  { id: 'anthropic/claude-sonnet-5.5', name: 'Claude Sonnet 5.5' },
   { id: 'openai/gpt-6-luna', name: 'GPT-6 Luna' },
   { id: 'baidu/ernie-5.5-flash-preview:free', name: 'ERNIE 5.5 Flash Preview' },
   { id: 'liquid/lfm-3-1.7b:free', name: 'LFM3-1.7B' },
@@ -129,11 +128,11 @@ export async function askOpenRouter(
 
   return withOpenRouterConcurrency(async () => {
     const modelConfig = {
-      'deepseek/deepseek-v4.1-flash-1017': { maxCompletionTokens: 768 },
+      'deepseek/deepseek-v4.1-flash-1017': { maxCompletionTokens: 768, disableReasoning: false },
       'anthropic/claude-sonnet-5.5': { maxCompletionTokens: 256 },
-      'openai/gpt-6-luna': { maxCompletionTokens: 768 },
-      'baidu/ernie-5.5-flash-preview:free': { maxCompletionTokens: 256 },
-      'liquid/lfm-3-1.7b:free': { maxCompletionTokens: 256 },
+      'openai/gpt-6-luna': { maxCompletionTokens: 768, disableReasoning: false },
+      'baidu/ernie-5.5-flash-preview:free': { maxCompletionTokens: 1024, disableReasoning: true },
+      'liquid/lfm-3-1.7b:free': { maxCompletionTokens: 1024, disableReasoning: true },
     } as const;
     const config = modelConfig[model as keyof typeof modelConfig];
     const compactJsonInstruction = 'Devolvé SOLO JSON válido. No escribas explicaciones fuera del JSON. Usá exactamente los datos entregados. Formato: {"pair":"...","signal":"BUY|SELL|WAIT","reason":"...","entry":number|null,"tp":number|null,"sl":number|null}';
@@ -147,6 +146,7 @@ export async function askOpenRouter(
       max_completion_tokens: maxCompletionTokens,
       stream: false,
       provider: { allow_fallbacks: true, sort: 'throughput' },
+      ...(config.disableReasoning ? { reasoning: { effort: 'none', exclude: true } } : {}),
     });
 
     let lastError = '';
@@ -171,8 +171,8 @@ export async function askOpenRouter(
           }
         }
 
-        if (choiceFinishReason(body) === 'length' && requestMaxCompletionTokens > 256) {
-          requestMaxCompletionTokens = 256;
+        if (choiceFinishReason(body) === 'length' && requestMaxCompletionTokens < 2048) {
+          requestMaxCompletionTokens = Math.min(2048, requestMaxCompletionTokens * 2);
           continue;
         }
         if (attempt < 3) {
