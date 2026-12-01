@@ -962,6 +962,46 @@ function findTickRecord(value: unknown, instrument: string, depth = 0): Record<s
   return null;
 }
 
+export async function getCurrentTick(
+  c: Credentials,
+  accessPoint: string,
+  instrument: string,
+  timeoutMs = 7000,
+): Promise<ExnessTick> {
+  const symbol = instrument.trim();
+  if (!symbol) throw new Error('Seleccioná un instrumento para obtener la cotización actual.');
+  return await new Promise((resolve, reject) => {
+    let settled = false;
+    let ws: WebSocket | null = null;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      if (ws) {
+        try { ws.close(); } catch {}
+      }
+      fn();
+    };
+    const timer = setTimeout(() => finish(() => reject(new Error('No se pudo obtener la cotización actual de Exness.'))), timeoutMs);
+    void openExnessTickStream(c, accessPoint, symbol, tick => {
+      clearTimeout(timer);
+      finish(() => resolve(tick));
+    }, status => {
+      if (status === 'error') {
+        clearTimeout(timer);
+        finish(() => reject(new Error('Exness no pudo abrir el canal de cotización para '+symbol+'.')));
+      }
+    }).then(socket => {
+      if (!settled) ws = socket;
+      else {
+        try { socket.close(); } catch {}
+      }
+    }).catch(error => {
+      clearTimeout(timer);
+      finish(() => reject(error instanceof Error ? error : new Error(String(error))));
+    });
+  });
+}
+
 export async function openExnessTickStream(
   c: Credentials,
   accessPoint: string,
