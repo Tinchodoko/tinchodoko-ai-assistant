@@ -374,7 +374,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
      <View style={n.analysisTitleRow}><Text style={n.panelTitle}>ANALIZAR DATOS</Text><Pressable onPress={toggleSuggestions} style={n.ideaButton}><Text style={n.ideaIcon}>💡</Text></Pressable></View>
      <TextInput value={question} onChangeText={setQuestion} multiline placeholder="Ej.: What trend is currently visible according to the imported data?" placeholderTextColor="#6f7785" style={n.fullscreenQuestionInput}/>
      <Pressable disabled={busy||!analysisImport} onPress={()=>void ask()} style={[n.askButton,n.askButtonFull,(busy||!analysisImport)&&{opacity:.5}]}>{busy?<ActivityIndicator color="#0b0e13"/>:<Text style={n.askText}>CONSULTAR</Text>}</Pressable>
-     <Pressable onPress={()=>analysisImport?clearImportedMarket():setImportPickerOpen(true)} style={[n.importSelector,analysisImport&&n.importSelectorLoaded,importSelectionLoading&&n.importSelectorLoading]}>
+     <Pressable onPress={()=>{if(analysisQueue.length){setSelectedImportIds(analysisQueue.map(x=>x.id));setImportPickerOpen(true);}else setImportPickerOpen(true);}} style={[n.importSelector,analysisImport&&n.importSelectorLoaded,importSelectionLoading&&n.importSelectorLoading]}>
       <Text style={[n.importSelected,analysisImport&&n.importSelectedLoaded,importSelectionLoading&&n.importSelectedLoading]}>{importSelectionLoading?'Cargando par...':analysisQueue.length===1?analysisQueue[0].symbol+' · '+analysisQueue[0].timeframe:analysisQueue.length>1?analysisQueue.length+' análisis en cola':'Seleccionar par y timeframe importado'}</Text>
       <Text style={[n.importArrow,analysisImport&&n.importArrowLoaded]}>{analysisImport?'✕':importSelectionLoading?'⟳':'▼'}</Text>
      </Pressable>    </View>
