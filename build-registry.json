@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T02:21:42Z",
+  "generated_at": "2026-12-01T02:24:11Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -6305,17 +6305,24 @@
     {
       "run_number": 363,
       "run_id": 46560112832,
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "failure",
       "display_title": "fix(neural): bind added provider model selectors to their cards",
       "event": "push",
       "branch": "main",
       "sha": "875613037b9140474d46d0ebcabaa120d898ce0b",
       "created_at": "2026-12-01T02:18:53Z",
-      "updated_at": "2026-12-01T02:19:23Z",
+      "updated_at": "2026-12-01T02:20:02Z",
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46560112832",
-      "failed_step": null,
-      "failed_steps": []
+      "failed_step": "TypeScript check",
+      "failed_steps": [
+        {
+          "job": "build",
+          "step": "TypeScript check",
+          "started_at": "2026-12-01T02:19:57Z",
+          "completed_at": "2026-12-01T02:19:58Z"
+        }
+      ]
     }
   ]
 }
