@@ -1,8 +1,17 @@
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1';
 
 let openRouterActiveRequests = 0;
+let openRouterLastStartAt = 0;
+const OPENROUTER_EXECUTION_SPACING_MS = 3000;
 const openRouterQueue: Array<() => void> = [];
 const OPENROUTER_MAX_CONCURRENCY = 2;
+
+async function waitForOpenRouterExecutionSpacing(): Promise<void> {
+  const elapsed = Date.now() - openRouterLastStartAt;
+  const waitMs = Math.max(0, OPENROUTER_EXECUTION_SPACING_MS - elapsed);
+  if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
+  openRouterLastStartAt = Date.now();
+}
 
 async function withOpenRouterConcurrency<T>(task: () => Promise<T>): Promise<T> {
   if (openRouterActiveRequests >= OPENROUTER_MAX_CONCURRENCY) {
@@ -10,6 +19,7 @@ async function withOpenRouterConcurrency<T>(task: () => Promise<T>): Promise<T> 
   }
   openRouterActiveRequests += 1;
   try {
+    await waitForOpenRouterExecutionSpacing();
     return await task();
   } finally {
     openRouterActiveRequests -= 1;
