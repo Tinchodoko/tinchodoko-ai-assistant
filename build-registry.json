@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T02:24:11Z",
+  "generated_at": "2026-12-01T02:28:29Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -6321,6 +6321,28 @@
           "step": "TypeScript check",
           "started_at": "2026-12-01T02:19:57Z",
           "completed_at": "2026-12-01T02:19:58Z"
+        }
+      ]
+    },
+    {
+      "run_number": 364,
+      "run_id": 46560922693,
+      "status": "completed",
+      "conclusion": "failure",
+      "display_title": "fix(neural): remove duplicate style separator causing TypeScript pars…",
+      "event": "push",
+      "branch": "main",
+      "sha": "2f65c516d02107c06e2258e8af02ba0740656add",
+      "created_at": "2026-12-01T02:25:15Z",
+      "updated_at": "2026-12-01T02:25:57Z",
+      "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46560922693",
+      "failed_step": "TypeScript check",
+      "failed_steps": [
+        {
+          "job": "build",
+          "step": "TypeScript check",
+          "started_at": "2026-12-01T02:25:51Z",
+          "completed_at": "2026-12-01T02:25:52Z"
         }
       ]
     }
