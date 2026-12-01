@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T02:06:49Z",
+  "generated_at": "2026-12-01T02:10:26Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -6193,14 +6193,14 @@
     {
       "run_number": 356,
       "run_id": 46557683968,
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "display_title": "feat(ai): remove retired Gemini models",
       "event": "push",
       "branch": "main",
       "sha": "a1d5dc754a3ce350c536a836d37f211401d149b4",
       "created_at": "2026-12-01T01:59:55Z",
-      "updated_at": "2026-12-01T01:59:58Z",
+      "updated_at": "2026-12-01T02:07:33Z",
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46557683968",
       "failed_step": null,
       "failed_steps": []
@@ -6268,14 +6268,14 @@
     {
       "run_number": 361,
       "run_id": 46558057693,
-      "status": "pending",
+      "status": "in_progress",
       "conclusion": null,
       "display_title": "chore(neural): remove obsolete Safeguard prompt path",
       "event": "push",
       "branch": "main",
       "sha": "c4e3c7fa0f39b3d6b8d072feabda9e1d1f413c63",
       "created_at": "2026-12-01T02:02:43Z",
-      "updated_at": "2026-12-01T02:02:44Z",
+      "updated_at": "2026-12-01T02:07:35Z",
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/46558057693",
       "failed_step": null,
       "failed_steps": []
