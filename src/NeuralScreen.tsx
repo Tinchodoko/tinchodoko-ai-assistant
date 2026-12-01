@@ -414,7 +414,6 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
      {imports.map(item=>{const selected=selectedImportIds.includes(item.id);return <Pressable key={item.id} onPress={()=>toggleImportedMarket(item)} style={[n.importOption,selected&&n.importOptionSelected]}><Text style={n.importOptionPair}>{item.symbol} ({formatImportStamp(item.at)})</Text><Text style={n.importOptionTf}>{item.timeframe}</Text><Text style={n.importOptionMeta}>{item.received}</Text></Pressable>})}
      <Pressable onPress={confirmImportedSelection} style={n.queueConfirmButton}><Text style={n.queueConfirmText}>CONFIRMAR</Text></Pressable>
     </ScrollView>
-    </ScrollView>
    </View>
   </View>
  </Modal>
