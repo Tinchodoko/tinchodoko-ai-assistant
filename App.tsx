@@ -54,7 +54,7 @@ const LATEST_RELEASE_API = 'https://api.github.com/repos/Tinchodoko/tinchodoko-a
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/Tinchodoko/tinchodoko-ai-assistant/main/update.json';
 type Screen = 'connection' | 'profile' | 'positions' | 'market' | 'history' | 'neural' | 'app';
 type AiProvider = 'groq' | 'gemini' | 'nvidia' | 'cloudflare' | 'openrouter';
-type ExtraProviderCard = { id:string; provider:AiProvider; model:string; apiKey:string; accountId:string; apiKeyVisible:boolean; question:string; answer:string; busy:boolean };
+type ExtraProviderCard = { id:string; provider:AiProvider; model:string; apiKeyId:string; apiKey:string; accountId:string; apiKeyVisible:boolean; question:string; answer:string; busy:boolean };
 type ApiKeyEntry = { id:string; apiKey:string; accountId:string; visible:boolean };
 type TradeAction = {
   kind: 'edit' | 'close';
@@ -298,7 +298,7 @@ export default function App() {
     SecureStore.getItemAsync('tinchodoko.cloudflare.model').then(raw=>{if(raw && CLOUDFLARE_TEXT_MODELS.some(model=>model.id===raw)) setCloudflareModel(raw);}).catch(()=>{});
     SecureStore.getItemAsync('tinchodoko.openrouter.apiKey').then(raw=>{if(raw){setOpenrouterApiKey(raw);setOpenrouterStatus('online');}}).catch(()=>{});
     SecureStore.getItemAsync('tinchodoko.openrouter.model').then(raw=>{if(raw && OPENROUTER_TEXT_MODELS.some(model=>model.id===raw)) setOpenrouterModel(raw);}).catch(()=>{});
-    SecureStore.getItemAsync('tinchodoko.ai.extraProviders').then(raw=>{try{const saved=JSON.parse(raw??'[]');if(Array.isArray(saved))setExtraProviderCards(saved.filter((item:any)=>item&&typeof item.id==='string'&&['groq','gemini','nvidia','cloudflare','openrouter'].includes(item.provider)&&typeof item.model==='string'&&(item.provider==='groq'?GROQ_TEXT_MODELS.some(model=>model.id===item.model):item.provider==='gemini'?GEMINI_TEXT_MODELS.some(model=>model.id===item.model):item.provider==='nvidia'?NVIDIA_TEXT_MODELS.some(model=>model.id===item.model):item.provider==='cloudflare'?CLOUDFLARE_TEXT_MODELS.some(model=>model.id===item.model):OPENROUTER_TEXT_MODELS.some(model=>model.id===item.model))).map((item:any)=>({id:item.id,provider:item.provider,model:item.model,apiKey:typeof item.apiKey==='string'?item.apiKey:'',accountId:typeof item.accountId==='string'?item.accountId:'',apiKeyVisible:false,question:'',answer:'',busy:false})));}catch{}finally{setExtraProvidersLoaded(true);}}).catch(()=>setExtraProvidersLoaded(true));
+    SecureStore.getItemAsync('tinchodoko.ai.extraProviders').then(raw=>{try{const saved=JSON.parse(raw??'[]');if(Array.isArray(saved))setExtraProviderCards(saved.filter((item:any)=>item&&typeof item.id==='string'&&['groq','gemini','nvidia','cloudflare','openrouter'].includes(item.provider)&&typeof item.model==='string'&&(item.provider==='groq'?GROQ_TEXT_MODELS.some(model=>model.id===item.model):item.provider==='gemini'?GEMINI_TEXT_MODELS.some(model=>model.id===item.model):item.provider==='nvidia'?NVIDIA_TEXT_MODELS.some(model=>model.id===item.model):item.provider==='cloudflare'?CLOUDFLARE_TEXT_MODELS.some(model=>model.id===item.model):OPENROUTER_TEXT_MODELS.some(model=>model.id===item.model))).map((item:any)=>({id:item.id,provider:item.provider,model:item.model,apiKey:typeof item.apiKey==='string'?item.apiKey:'',accountId:typeof item.accountId==='string'?item.accountId:'',apiKeyId:typeof item.apiKeyId==='string'?item.apiKeyId:'api-1',apiKeyVisible:false,question:'',answer:'',busy:false})));}catch{}finally{setExtraProvidersLoaded(true);}}).catch(()=>setExtraProvidersLoaded(true));
     (async()=>{
       try{
         const stored=await SecureStore.getItemAsync('tinchodoko.ai.apiKeys.v1');
@@ -355,7 +355,8 @@ export default function App() {
     void cleanupInstalledUpdateApks();
   },[]);
 
-  useEffect(()=>{if(!extraProvidersLoaded)return;void SecureStore.setItemAsync('tinchodoko.ai.extraProviders',JSON.stringify(extraProviderCards.map(({id,provider,model,apiKey,accountId})=>({id,provider,model,apiKey,accountId})))).catch(()=>{});},[extraProviderCards,extraProvidersLoaded]);
+  useEffect(()=>{if(!extraProvidersLoaded)return;void SecureStore.setItemAsync('tinchodoko.ai.extraProviders',JSON.stringify(extraProviderCards.map(({id,provider,model,apiKeyId,apiKey,accountId})=>({id,provider,model,apiKeyId,apiKey,accountId})))).catch(()=>{});},[extraProviderCards,extraProvidersLoaded]);
+  useEffect(()=>{if(!apiKeysLoaded||!extraProvidersLoaded)return;setExtraProviderCards(current=>current.map(card=>{const entry=apiKeys[card.provider].find(item=>item.id===card.apiKeyId)??apiKeys[card.provider].find(item=>item.apiKey===card.apiKey)??apiKeys[card.provider][0];return entry?{...card,apiKeyId:entry.id,apiKey:entry.apiKey,accountId:entry.accountId}:card;}));},[apiKeys,apiKeysLoaded,extraProvidersLoaded]);
   useEffect(()=>{if(!apiKeysLoaded)return;void SecureStore.setItemAsync('tinchodoko.ai.apiKeys.v1',JSON.stringify({selected:selectedApiByProvider,groq:apiKeys.groq.map(({id,apiKey,accountId})=>({id,apiKey,accountId})),gemini:apiKeys.gemini.map(({id,apiKey,accountId})=>({id,apiKey,accountId})),nvidia:apiKeys.nvidia.map(({id,apiKey,accountId})=>({id,apiKey,accountId})),cloudflare:apiKeys.cloudflare.map(({id,apiKey,accountId})=>({id,apiKey,accountId})),openrouter:apiKeys.openrouter.map(({id,apiKey,accountId})=>({id,apiKey,accountId}))})).catch(()=>{});},[apiKeys,selectedApiByProvider,apiKeysLoaded]);
   useEffect(()=>{if(!apiKeysLoaded)return;const selected=(p:AiProvider):ApiKeyEntry|undefined=>apiKeys[p].find((x:ApiKeyEntry)=>x.id===selectedApiByProvider[p])??apiKeys[p][0];const g=selected('groq'),ge=selected('gemini'),n=selected('nvidia'),cf=selected('cloudflare'),o=selected('openrouter');setGroqApiKey(g?.apiKey??'');setGeminiApiKey(ge?.apiKey??'');setNvidiaApiKey(n?.apiKey??'');setCloudflareApiToken(cf?.apiKey??'');setCloudflareAccountId(cf?.accountId??'');setOpenrouterApiKey(o?.apiKey??'');},[apiKeys,selectedApiByProvider,apiKeysLoaded]);
 
@@ -487,7 +488,9 @@ export default function App() {
     const available=models.find(model=>!used.includes(modelIdentity(provider,model.id)));
     if(!available){Alert.alert('Sin modelos disponibles',`Todos los modelos de ${providerLabel(provider)} ya están seleccionados en otros recuadros.`);return;}
     const id='provider-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
-    const initialCredentials=provider==='groq'?{apiKey:groqApiKey,accountId:''}:provider==='gemini'?{apiKey:geminiApiKey,accountId:''}:provider==='nvidia'?{apiKey:nvidiaApiKey,accountId:''}:provider==='cloudflare'?{apiKey:cloudflareApiToken,accountId:cloudflareAccountId}:{apiKey:openrouterApiKey,accountId:''};
+    const selectedId=selectedApiByProvider[provider]??'api-1';
+    const selectedEntry=apiKeys[provider].find(item=>item.id===selectedId)??apiKeys[provider][0];
+    const initialCredentials={apiKeyId:selectedEntry?.id??'api-1',apiKey:selectedEntry?.apiKey??'',accountId:selectedEntry?.accountId??''};
     setExtraProviderCards(current=>[...current,{id,provider,model:available.id,...initialCredentials,apiKeyVisible:false,question:'',answer:'',busy:false}]);
     setProviderPickerOpen(false);
   }
@@ -507,13 +510,7 @@ export default function App() {
     const used=new Set(selectedModelIdentities());
     const cardsToAdd:Array<ExtraProviderCard>=[];
 
-    const credentialsFor=(provider:AiProvider)=>{
-      if(provider==='groq') return {apiKey:groqApiKey,accountId:''};
-      if(provider==='gemini') return {apiKey:geminiApiKey,accountId:''};
-      if(provider==='nvidia') return {apiKey:nvidiaApiKey,accountId:''};
-      if(provider==='cloudflare') return {apiKey:cloudflareApiToken,accountId:cloudflareAccountId};
-      return {apiKey:openrouterApiKey,accountId:''};
-    };
+    const credentialsFor=(provider:AiProvider)=>{const selectedId=selectedApiByProvider[provider]??'api-1';const entry=apiKeys[provider].find(item=>item.id===selectedId)??apiKeys[provider][0];return {apiKeyId:entry?.id??'api-1',apiKey:entry?.apiKey??'',accountId:entry?.accountId??''};};
 
     const now=Date.now();
     let index=0;
@@ -558,6 +555,7 @@ export default function App() {
       }}]);
   }
   function updateExtraCredential(cardId:string,field:'apiKey'|'accountId',value:string) {setExtraProviderCards(current=>current.map(card=>card.id===cardId?{...card,[field]:value,answer:'',question:''}:card));}
+  function selectExtraApiKey(cardId:string,apiKeyId:string){const card=extraProviderCards.find(item=>item.id===cardId);if(!card)return;const entry=apiKeys[card.provider].find(item=>item.id===apiKeyId);if(!entry)return;setExtraProviderCards(current=>current.map(item=>item.id===cardId?{...item,apiKeyId:entry.id,apiKey:entry.apiKey,accountId:entry.accountId,answer:'',question:''}:item));setExtraProviderMenuId(null);}
   async function testExtraProvider(cardId:string) {
     const card=extraProviderCards.find(item=>item.id===cardId);
     if(!card)return;
@@ -1427,11 +1425,11 @@ export default function App() {
           return <View key={provider} style={s.aiCard}>
             <View style={s.providerCardHeader}><Text style={s.aiProvider}>{providerLabel(provider)}</Text><Text style={s.providerCardModel}>{getProviderModels(provider).find(item=>item.id===model)?.name??model}</Text></View>
             <Text style={s.aiLabel}>API</Text>
-            <View style={s.providerApiSelectorRow}>
-              <Pressable onPress={()=>setExtraProviderMenuId(current=>current===('api-'+provider)?null:'api-'+provider)} style={s.select}><Text style={s.selectText}>{selectedApiLabel(provider)}</Text><Text style={s.selectArrow}>{extraProviderMenuId===('api-'+provider)?'▲':'▼'}</Text></Pressable>
+            {apiEntries(provider).filter(entry=>entry.apiKey.trim()).length>1?<><View style={s.providerApiSelectorRow}>
+              <Pressable onPress={()=>setExtraProviderMenuId(current=>current===('api-'+provider)?null:'api-'+provider)} style={[s.select,{flex:1}]}><Text style={s.selectText}>{selectedApiLabel(provider)}</Text><Text style={s.selectArrow}>{extraProviderMenuId===('api-'+provider)?'▲':'▼'}</Text></Pressable>
               {hasSelection&&<Pressable onPress={()=>selectApi(provider,null)} style={s.providerApiRemove}><Text style={s.providerApiRemoveText}>✕</Text></Pressable>}
             </View>
-            {extraProviderMenuId===('api-'+provider)&&<View style={s.menu}>{apiEntries(provider).map(entry=><Pressable key={entry.id} onPress={()=>{selectApi(provider,entry.id);setExtraProviderMenuId(null);}} style={s.menuItem}><Text style={s.menuText}>{entry.id.replace('api-','API - ')}{entry.apiKey.trim()?'':' · SIN CLAVE'}</Text></Pressable>)}</View>}
+            {extraProviderMenuId===('api-'+provider)&&<View style={s.menu}>{apiEntries(provider).filter(entry=>entry.apiKey.trim()).map(entry=><Pressable key={entry.id} onPress={()=>{selectApi(provider,entry.id);setExtraProviderMenuId(null);}} style={s.menuItem}><Text style={s.menuText}>{entry.id.replace('api-','API - ')}</Text></Pressable>)}</View>}</>:<View style={[s.select,{justifyContent:'center'}]}><Text style={s.selectText}>{hasSelection?'API - CLAVE CONFIGURADA':'API - SIN CLAVE'}</Text></View>}
             {renderProviderModelSelector(provider,model)}
             <View style={s.providerTestRow}>
               <Pressable disabled={!hasSelection||groqBusy||geminiBusy||nvidiaBusy||cloudflareBusy||openrouterBusy} onPress={()=>{
@@ -1464,11 +1462,10 @@ export default function App() {
               <Pressable onPress={()=>removeExtraProvider(card.id)} style={s.providerExtraRemove}><Text style={s.providerExtraRemoveText}>✕</Text></Pressable>
             </View>
             <Text style={s.aiLabel}>API</Text>
-            <View style={s.providerApiSelectorRow}>
-              <View style={[s.select,{flex:1}]}>
-                <Text style={s.selectText} numberOfLines={1}>{card.apiKey.trim()?'API - CLAVE CONFIGURADA':'API - SIN CLAVE'}</Text>
-              </View>
+            {apiEntries(card.provider).filter(entry=>entry.apiKey.trim()).length>1?<><View style={s.providerApiSelectorRow}>
+              <Pressable onPress={()=>setExtraProviderMenuId(current=>current===('extra-api-'+card.id)?null:'extra-api-'+card.id)} style={[s.select,{flex:1}]}><Text style={s.selectText} numberOfLines={1}>{card.apiKeyId.replace('api-','API - ')}</Text><Text style={s.selectArrow}>{extraProviderMenuId===('extra-api-'+card.id)?'▲':'▼'}</Text></Pressable>
             </View>
+            {extraProviderMenuId===('extra-api-'+card.id)&&<View style={s.menu}>{apiEntries(card.provider).filter(entry=>entry.apiKey.trim()).map(entry=><Pressable key={entry.id} onPress={()=>selectExtraApiKey(card.id,entry.id)} style={s.menuItem}><Text style={s.menuText}>{entry.id.replace('api-','API - ')}</Text></Pressable>)}</View>}</>:<View style={[s.select,{justifyContent:'center'}]}><Text style={s.selectText}>{card.apiKey.trim()?'API - CLAVE CONFIGURADA':'API - SIN CLAVE'}</Text></View>}
             {card.provider==='cloudflare'&&<TextInput style={s.orderInput} value={card.accountId} onChangeText={value=>updateExtraCredential(card.id,'accountId',value.trim())} autoCapitalize="none" autoCorrect={false} placeholder="ACCOUNT ID de Cloudflare" placeholderTextColor="#6f7785"/>}
             {renderProviderModelSelector(card.provider,card.model,card.id)}
             <View style={s.providerTestRow}>
