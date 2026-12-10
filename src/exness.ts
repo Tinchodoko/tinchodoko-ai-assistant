@@ -798,25 +798,53 @@ export async function openExnessTransactionStream(
   const ws = new (WebSocket as unknown as {
     new (url: string, protocols?: string | string[], options?: { headers: Record<string, string> }): WebSocket;
   })(wsUrl, 'exness-ws-protocol', { headers: signed.headers });
-  onStatus?.('connecting');
-  ws.onopen = () => {
-    onStatus?.('connected');
-    ws.send(JSON.stringify({
-      id: 'tinchodoko-ai-order-correlation',
-      subscribe: { event: 'transactions' },
-    }));
-  };
-  ws.onmessage = event => {
-    try {
-      const message = JSON.parse(String(event.data)) as ExnessTransactionEvent;
-      if (message.event_type === 'transaction_event') onTransaction(message);
-    } catch {
-      // Ignore unrelated or malformed frames; never log credentials or signed headers.
-    }
-  };
-  ws.onerror = () => onStatus?.('error');
-  ws.onclose = () => onStatus?.('disconnected');
-  return ws;
+
+  return await new Promise<WebSocket>((resolve, reject) => {
+    let ready = false;
+    const timeout = setTimeout(() => {
+      if (ready) return;
+      ready = true;
+      try { ws.close(); } catch {}
+      reject(new Error('Exness no confirmó la suscripción de transacciones.'));
+    }, 10000);
+    onStatus?.('connecting');
+    ws.onopen = () => {
+      onStatus?.('connected');
+      ws.send(JSON.stringify({
+        id: 'tinchodoko-ai-order-correlation',
+        subscribe: { event: 'transactions' },
+      }));
+    };
+    ws.onmessage = event => {
+      try {
+        const message = JSON.parse(String(event.data)) as ExnessTransactionEvent;
+        if (message.event_type === 'trading_state_snapshot' && !ready) {
+          ready = true;
+          clearTimeout(timeout);
+          resolve(ws);
+        }
+        if (message.event_type === 'transaction_event') onTransaction(message);
+      } catch {
+        // Ignore unrelated or malformed frames; never log credentials or signed headers.
+      }
+    };
+    ws.onerror = () => {
+      onStatus?.('error');
+      if (!ready) {
+        ready = true;
+        clearTimeout(timeout);
+        reject(new Error('No se pudo abrir el flujo de transacciones de Exness.'));
+      }
+    };
+    ws.onclose = () => {
+      onStatus?.('disconnected');
+      if (!ready) {
+        ready = true;
+        clearTimeout(timeout);
+        reject(new Error('Exness cerró el flujo antes de confirmar la suscripción.'));
+      }
+    };
+  });
 }
 
 export type AccountStreamEvent = {
