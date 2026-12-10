@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-10T03:38:27Z",
+  "generated_at": "2026-12-10T03:40:50Z",
   "workflow": "Android Release APK",
   "repository": "Tinchodoko/tinchodoko-ai-assistant",
   "builds": [
@@ -6669,17 +6669,24 @@
     {
       "run_number": 384,
       "run_id": 48464900063,
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "failure",
       "display_title": "fix(neural): render ignored operation notices with line breaks",
       "event": "push",
       "branch": "main",
       "sha": "f90b3879f3e89845061f89ab5c644e0686489983",
       "created_at": "2026-12-10T03:30:35Z",
-      "updated_at": "2026-12-10T03:35:50Z",
+      "updated_at": "2026-12-10T03:37:07Z",
       "run_url": "https://github.com/Tinchodoko/tinchodoko-ai-assistant/actions/runs/48464900063",
-      "failed_step": null,
-      "failed_steps": []
+      "failed_step": "Build signed release APK",
+      "failed_steps": [
+        {
+          "job": "build",
+          "step": "Build signed release APK",
+          "started_at": "2026-12-10T03:36:29Z",
+          "completed_at": "2026-12-10T03:37:04Z"
+        }
+      ]
     }
   ]
 }
