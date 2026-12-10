@@ -184,6 +184,9 @@ export default function App() {
   const [apiKeysLoaded,setApiKeysLoaded]=useState(false);
   const [apiKeysSettingsOpen,setApiKeysSettingsOpen]=useState(false);
   const [assistantSettingsOpen,setAssistantSettingsOpen]=useState(false);
+  const [autoOperationEnabled,setAutoOperationEnabled]=useState(false);
+  const [autoOperationAccountId,setAutoOperationAccountId]=useState('');
+  const [autoOperationLoaded,setAutoOperationLoaded]=useState(false);
   const [selectedApiByProvider,setSelectedApiByProvider]=useState<Record<AiProvider,string|null>>({groq:'api-1',gemini:'api-1',nvidia:'api-1',cloudflare:'api-1',openrouter:'api-1'});
   const [providerPickerOpen,setProviderPickerOpen]=useState(false);
   const [providerSettingsOpen,setProviderSettingsOpen]=useState(false);
@@ -275,6 +278,9 @@ export default function App() {
   const [limitStopLoss,setLimitStopLoss]=useState('');
   const [positionSubmitting,setPositionSubmitting]=useState(false);
   const tickSocketRef=useRef<WebSocket|null>(null);
+
+  useEffect(()=>{SecureStore.getItemAsync('tinchodoko.ai.autoOperation.v1').then(raw=>{try{const saved=JSON.parse(raw??'null');if(saved?.enabled===true&&typeof saved.accountId==='string'&&saved.accountId){setAutoOperationEnabled(true);setAutoOperationAccountId(saved.accountId);}}catch{}finally{setAutoOperationLoaded(true);}}).catch(()=>setAutoOperationLoaded(true));},[]);
+  useEffect(()=>{if(!autoOperationLoaded||!autoOperationEnabled||!c.accountId||!autoOperationAccountId)return;if(c.accountId!==autoOperationAccountId){setAutoOperationEnabled(false);setAutoOperationAccountId('');void SecureStore.setItemAsync('tinchodoko.ai.autoOperation.v1',JSON.stringify({enabled:false,accountId:''})).catch(()=>{});Alert.alert('OPERACION AUTOMATICA DESACTIVADA','La cuenta Exness conectada cambió. Volvé a confirmar que la cuenta actual es DEMO para habilitar la apertura automática.');}},[autoOperationLoaded,autoOperationEnabled,autoOperationAccountId,c.accountId]);
 
   useEffect(()=>{
     if (Platform.OS==='android' && Platform.Version>=33) {
@@ -1389,7 +1395,16 @@ export default function App() {
     </View>
   );
 
-  const renderAssistantLauncherModal = () => providerSettingsOpen ? (<View style={s.modalBackdrop}><View style={[s.modalCard,s.assistantLauncherCard]}><Text style={s.modalTitle}>CONFIGURACIÓN</Text><Text style={s.modalSub}>Administrá los asistentes y sus proveedores.</Text><Pressable onPress={()=>setAssistantSettingsOpen(true)} style={s.addProviderButton}><Text style={s.addProviderText}>CONFIGURACIÓN DE ASISTENTES</Text><Text style={s.addProviderPlus}>＋</Text></Pressable><Pressable onPress={()=>setProviderSettingsOpen(false)} style={s.modalCancel}><Text style={s.modalCancelText}>CERRAR</Text></Pressable></View></View>) : null;
+  function toggleAutoOperation(){
+    if(autoOperationEnabled){setAutoOperationEnabled(false);setAutoOperationAccountId('');void SecureStore.setItemAsync('tinchodoko.ai.autoOperation.v1',JSON.stringify({enabled:false,accountId:''})).catch(()=>{});return;}
+    if(!c.apiKey||!c.secret||!c.accountId||!accessPoint){Alert.alert('OPERACION AUTOMATICA','Primero conectá la cuenta Exness que vas a utilizar.');return;}
+    Alert.alert('ACTIVAR OPERACION AUTOMATICA','Cuenta Exness: '+c.accountId+'\n\nLa aplicación abrirá automáticamente órdenes LIMIT BUY/SELL cuando el consenso de IA genere una operación válida con ENTRY, TP y SL.\n\nConfirmá que esta cuenta es DEMO. No actives esta función si la cuenta utiliza fondos reales.',[
+      {text:'CANCELAR',style:'cancel'},
+      {text:'CONFIRMAR DEMO Y ACTIVAR',onPress:()=>{setAutoOperationAccountId(c.accountId);setAutoOperationEnabled(true);void SecureStore.setItemAsync('tinchodoko.ai.autoOperation.v1',JSON.stringify({enabled:true,accountId:c.accountId})).catch(()=>Alert.alert('CONFIGURACION','No se pudo guardar la configuración de operación automática.'));}}
+    ]);
+  }
+
+  const renderAssistantLauncherModal = () => providerSettingsOpen ? (<View style={s.modalBackdrop}><View style={[s.modalCard,s.assistantLauncherCard]}><Text style={s.modalTitle}>CONFIGURACIÓN</Text><Text style={s.modalSub}>Administrá los asistentes y sus proveedores.</Text><Pressable onPress={()=>setAssistantSettingsOpen(true)} style={s.addProviderButton}><Text style={s.addProviderText}>CONFIGURACIÓN DE ASISTENTES</Text><Text style={s.addProviderPlus}>＋</Text></Pressable><Pressable onPress={toggleAutoOperation} style={[s.addProviderButton,{borderWidth:1,borderColor:autoOperationEnabled?'#28d17c':'#e05252',backgroundColor:autoOperationEnabled?'rgba(40,209,124,0.12)':'rgba(224,82,82,0.12)'}]}><Text style={[s.addProviderText,{color:autoOperationEnabled?'#28d17c':'#e05252'}]}>OPERACION AUTOMATICA</Text><Text style={[s.addProviderPlus,{color:autoOperationEnabled?'#28d17c':'#e05252'}]}>{autoOperationEnabled?'ON':'OFF'}</Text></Pressable><Text style={s.modalSub}>{autoOperationEnabled?'ACTIVADA · Cuenta DEMO confirmada':'DESACTIVADA · Las órdenes requieren confirmación manual'}</Text><Pressable onPress={()=>setProviderSettingsOpen(false)} style={s.modalCancel}><Text style={s.modalCancelText}>CERRAR</Text></Pressable></View></View>) : null;
 
   const renderApiKeysModal = () => apiKeysSettingsOpen ? (<View style={s.modalBackdrop}>
     <View style={s.providerSettingsModal}>
@@ -1649,7 +1664,7 @@ export default function App() {
         <Text style={s.sellText}>STOP LOSS</Text><TextInput value={limitStopLoss} onChangeText={setLimitStopLoss} keyboardType="decimal-pad" placeholder="Precio SL (opcional)" placeholderTextColor="#707988" style={s.orderInput}/>
         <Pressable disabled={positionSubmitting} onPress={()=>void submitLimitOrder()} style={[s.limitButton,positionSubmitting&&s.disabled]}>{positionSubmitting?<ActivityIndicator color="#0b0e13"/>:<Text style={s.limitButtonText}>ABRIR LIMIT ORDER</Text>}</Pressable>
       </View>
-}    </ScrollView> : screen==='market' ? <MarketDataScreen credentials={c} accessPoint={accessPoint} instruments={instrumentList} selectedInstrument={selectedInstrument} onSelectInstrument={setSelectedInstrument}/> : screen==='neural' ? <NeuralScreen key={neuralScreenKey} providers={neuralProviders} runner={runNeuralProvider} accountId={c.accountId} credentials={c} accessPoint={accessPoint} onOpenProviderSettings={()=>setProviderSettingsOpen(true)}/> : screen==='history' ? <ScrollView contentContainerStyle={s.content} onTouchStart={handleSwipeStart} onTouchEnd={handleSwipeEnd}>
+}    </ScrollView> : screen==='market' ? <MarketDataScreen credentials={c} accessPoint={accessPoint} instruments={instrumentList} selectedInstrument={selectedInstrument} onSelectInstrument={setSelectedInstrument}/> : screen==='neural' ? <NeuralScreen key={neuralScreenKey} providers={neuralProviders} runner={runNeuralProvider} accountId={c.accountId} credentials={c} accessPoint={accessPoint} autoTradingEnabled={autoOperationEnabled&&autoOperationAccountId===c.accountId} onOpenProviderSettings={()=>setProviderSettingsOpen(true)}/> : screen==='history' ? <ScrollView contentContainerStyle={s.content} onTouchStart={handleSwipeStart} onTouchEnd={handleSwipeEnd}>
       <Text style={s.h1}>HISTORIAL</Text><Text style={s.sub}>Consultá las posiciones activas, órdenes pendientes y operaciones pasadas de tu cuenta.</Text>
       <Text style={s.label}>SELECCIONE SU PAR</Text>
       <Pressable disabled={!historyData||historyLoading} onPress={()=>setHistoryMenuOpen(!historyMenuOpen)} style={[s.select,(!historyData||historyLoading)&&s.disabled]}><Text style={s.selectText}>{historyPair==='*'?'MOSTRAR TODO':historyPair||'MOSTRAR TODO'}</Text><Text style={s.selectArrow}>{historyMenuOpen?'▲':'▼'}</Text></Pressable>
