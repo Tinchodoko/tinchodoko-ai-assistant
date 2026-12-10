@@ -282,7 +282,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
      const confirmed=transactionEvent?.status==='success'||operationStatus?.status==='confirmed';
      const submitted=automatic&&!confirmed;
      const exnessReferences=transactionEvent?.status==='success'?collectExnessReferences(transactionEvent).filter(reference=>reference!==expectedOperationId):operationStatus?.status==='confirmed'&&expectedOperationId?[expectedOperationId]:[];
-     const now=Date.now();setOperations(current=>current.map(x=>x.id===op.id?{...x,status:submitted?'SUBMITTED':'OPENED',statusAt:now,resolvedAt:now,autoExecuted:automatic,exnessOperationId:expectedOperationId||undefined,exnessReferences}:x));
+     const now=Date.now();setOperations(current=>current.map(x=>x.id===op.id?{...x,status:submitted?'SUBMITTED':'OPENED',statusAt:now,resolvedAt:submitted?undefined:now,autoExecuted:automatic,exnessOperationId:expectedOperationId||undefined,exnessReferences}:x));
      const notice=submitted?'ORDEN ENVIADA · EXNESS AÚN NO CONFIRMA EL RESULTADO':'OPERACION ABIERTA\n'+op.signal+' CONSENSO '+op.consensus+'\\nENTRY - TP - SL '+entry+' - '+(op.tp??'—')+' - '+(op.sl??'—');
      const msg={id:'opmsg-opened-'+op.id,provider:'TS',model:'TypeScript',question:'',answer:notice,ms:0,at:now,kind:'operation-opened' as const,operationId:op.id};setMessages(current=>current.some(x=>x.id===msg.id)?current:[...current,msg]);
    }catch(error){Alert.alert('ORDEN RECHAZADA',error instanceof Error?error.message:String(error));}
