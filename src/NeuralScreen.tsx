@@ -235,13 +235,13 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  function recordRecommendedOperation(consensus:ChatMessage,results:ChatMessage[],importItem:ImportLog){const data=parseStructuredAnswer(consensus.answer,importItem);if(!data||data.signal==='WAIT')return;const agents=results.filter(x=>!x.error).map(x=>{const parsed=parseStructuredAnswer(x.answer,importItem);return parsed?{provider:x.provider,model:x.model,signal:parsed.signal}:null;}).filter((x):x is OperationAgent=>Boolean(x));let consensusText='';try{const raw=JSON.parse(consensus.answer);consensusText=String(raw.consensus||'');}catch{}if(!consensusText)consensusText=agents.filter(x=>x.signal===data.signal).length+'/'+agents.length;const operation:OperationRecord={id:'op-'+consensus.id,pair:data.pair||importItem.symbol,timeframe:importItem.timeframe,signal:data.signal,consensus:consensusText,entry:data.entry,tp:data.tp,sl:data.sl,volume:normalizedTradeVolume(tradeVolume),recommendedAt:consensus.at,status:'PENDING',expiresAt:consensus.at+120000,agents};if(operations.some(item=>item.id===operation.id)||autoExecutionIdsRef.current.has(operation.id))return;setOperations(current=>current.some(item=>item.id===operation.id)?current:[...current,operation]);if(autoTradingEnabled){autoExecutionIdsRef.current.add(operation.id);autoExecutionQueueRef.current=autoExecutionQueueRef.current.then(()=>confirmOperationLimitOrder(operation,true)).catch(error=>{Alert.alert('OPERACION AUTOMATICA',error instanceof Error?error.message:String(error));});}}
  const pendingOperations=useMemo(()=>operations.filter(op=>(op.status==='PENDING'&&op.expiresAt>operationTick)||(op.status==='OPENED'&&op.autoExecuted)).sort((a,b)=>a.recommendedAt-b.recommendedAt),[operations,operationTick]);
  async function ignoreOperation(op:OperationRecord){if(op.status!=='PENDING')return;const now=Date.now();setOperations(current=>current.map(x=>x.id===op.id?{...x,status:'IGNORED',statusAt:now,resolvedAt:now}:x));const msg={id:'opmsg-ignored-'+op.id,provider:'TS',model:'TypeScript',question:'',answer:'OPERACION IGNORADA\n'+op.signal+' CONSENSO '+op.consensus+'\\nENTRY - TP - SL '+(op.entry??'—')+' - '+(op.tp??'—')+' - '+(op.sl??'—'),ms:0,at:now,kind:'operation-ignored' as const,operationId:op.id};setMessages(current=>current.some(x=>x.id===msg.id)?current:[...current,msg]);}
- async function confirmOperationLimitOrder(op:OperationRecord){
-   if(tradeSubmitting)return;
+ async function confirmOperationLimitOrder(op:OperationRecord,automatic=false){
+   if(tradeSubmittingRef.current||op.status!=='PENDING')return;
    if(!credentials.apiKey||!credentials.secret||!credentials.accountId||!accessPoint){Alert.alert('CUENTA NO CONECTADA','Primero conectá tu cuenta demo de Exness.');return;}
    if(!op.pair||op.entry==null){Alert.alert('ORDEN LIMIT','El precio de entrada del consenso es obligatorio.');return;}
    const volume=normalizedTradeVolume(op.volume);
    if(Number(volume)<=0){Alert.alert('ORDEN LIMIT','El volumen debe ser mayor que 0.');return;}
-   setTradeSubmitting(true);
+   tradeSubmittingRef.current=true;setTradeSubmitting(true);
    let transactionSocket:WebSocket|null=null;
    try{
      const tick=await getCurrentTick(credentials,accessPoint,op.pair);
