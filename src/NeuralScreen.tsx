@@ -205,6 +205,11 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
    try{
      const history=await getTradingHistory(credentials,accessPoint,'all');
      const assistantReferences=new Set(operations.filter(op=>op.status==='OPENED'&&op.exnessReferences?.length).flatMap(op=>op.exnessReferences??[]));
+     const relatedOrders=[...history.activeOrders,...history.pastOrders];
+     for(const order of relatedOrders){
+       const references=exnessDealReferences(order);
+       if(references.some(reference=>assistantReferences.has(reference)))references.forEach(reference=>assistantReferences.add(reference));
+     }
      const assistantDeals=history.deals.filter(item=>exnessDealReferences(item).some(reference=>assistantReferences.has(reference)));
      const total=assistantDeals.reduce((sum,item)=>{
        const deal=item.deal&&typeof item.deal==='object'?item.deal as Record<string,unknown>:item;
@@ -234,6 +239,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
    const volume=normalizedTradeVolume(op.volume);
    if(Number(volume)<=0){Alert.alert('ORDEN LIMIT','El volumen debe ser mayor que 0.');return;}
    setTradeSubmitting(true);
+   let transactionSocket:WebSocket|null=null;
    try{
      const tick=await getCurrentTick(credentials,accessPoint,op.pair);
      const digits=(value:number)=>{const text=String(value);const dot=text.indexOf('.');return dot<0?0:text.length-dot-1;};
@@ -250,7 +256,6 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
      const bufferedTransactions:ExnessTransactionEvent[]=[];
      let expectedOperationId='';
      let resolveTransaction:((event:ExnessTransactionEvent|null)=>void)|null=null;
-     let transactionSocket:WebSocket|null=null;
      try{
        transactionSocket=await openExnessTransactionStream(credentials,accessPoint,event=>{
          if(!event.operation_id)return;
@@ -273,7 +278,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
      const now=Date.now();setOperations(current=>current.map(x=>x.id===op.id?{...x,status:'OPENED',statusAt:now,resolvedAt:now,exnessReferences}:x));
      const msg={id:'opmsg-opened-'+op.id,provider:'TS',model:'TypeScript',question:'',answer:'OPERACION ABIERTA\n'+op.signal+' CONSENSO '+op.consensus+'\\nENTRY - TP - SL '+entry+' - '+(op.tp??'—')+' - '+(op.sl??'—'),ms:0,at:now,kind:'operation-opened' as const,operationId:op.id};setMessages(current=>current.some(x=>x.id===msg.id)?current:[...current,msg]);
    }catch(error){Alert.alert('ORDEN RECHAZADA',error instanceof Error?error.message:String(error));}
-   finally{setTradeSubmitting(false);}
+   finally{if(transactionSocket){try{transactionSocket.close();}catch{}}setTradeSubmitting(false);}
  }
 
  async function marketContext(chosen:ImportLog):Promise<string>{
@@ -526,7 +531,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
   <View style={n.fullscreen}><View style={n.modalHeader}><Pressable onPress={()=>setStatsOpen(false)} style={n.modalClose}><Text style={n.modalCloseText}>✕</Text></Pressable><Text style={n.modalHeaderTitle}>ESTADÍSTICAS DE ASISTENTES</Text></View>
    <ScrollView style={n.statsScroll} contentContainerStyle={n.modalBody}><View style={n.filterPanel}><Text style={n.filterTitle}>RANGO DE DATOS</Text><Text style={n.filterSection}>PAR</Text><View style={n.statsFilterRow}>{availableOperationPairs.map(pair=><Pressable key={pair} onPress={()=>setOperationPairFilter(v=>v===pair?null:pair)} style={[n.statsFilter,operationPairFilter===pair&&n.statsFilterActive]}><Text style={[n.statsFilterText,operationPairFilter===pair&&n.statsFilterTextActive]}>{pair}</Text></Pressable>)}</View><Text style={n.filterSection}>TIMEFRAME</Text><View style={n.statsFilterRow}>{availableOperationTimeframes.map(tf=><Pressable key={tf} onPress={()=>setOperationTfFilter(v=>v===tf?null:tf)} style={[n.statsFilter,operationTfFilter===tf&&n.statsFilterActive]}><Text style={[n.statsFilterText,operationTfFilter===tf&&n.statsFilterTextActive]}>{tf}</Text></Pressable>)}</View></View>
     {(()=>{const resolved=filteredOperations.filter(op=>op.outcome).sort((a,b)=>a.recommendedAt-b.recommendedAt);const tpCount=resolved.filter(op=>op.outcome==='TP').length,slCount=resolved.filter(op=>op.outcome==='SL').length;const avgMs=resolved.length?resolved.reduce((sum,op)=>sum+(op.resolvedAt!-op.recommendedAt),0)/resolved.length:0;const modelMap=new Map<string,{model:string;provider:string;buy:number;sell:number;wait:number;hits:number;misses:number}>();resolved.forEach(op=>op.agents.forEach(agent=>{const key=agent.model;const current=modelMap.get(key)??{model:agent.model,provider:agent.provider,buy:0,sell:0,wait:0,hits:0,misses:0};if(agent.signal==='BUY')current.buy++;else if(agent.signal==='SELL')current.sell++;else current.wait++;if(agent.signal===op.signal){if(op.outcome==='TP')current.hits++;else current.misses++;}modelMap.set(key,current);}));const modelRows=Array.from(modelMap.values()).sort((a,b)=>(b.hits-b.misses)-(a.hits-a.misses)||b.buy+b.sell-a.buy-a.sell);let running=0;const graph=resolved.map((op,index)=>{running+=op.outcome==='TP'?1:-1;return {op,index,net:running};});const maxAbs=Math.max(1,...graph.map(x=>Math.abs(x.net)));const graphWidth=Math.max(320,graph.length*44+30);return <>
-     <View style={n.statsBox}><Text style={[n.statsValue,realizedPnl!==null&&{color:realizedPnl>=0?'#28d17c':'#e05252'}]}>{pnlLoading?'…':realizedPnl===null?'—':(realizedPnl>=0?'+':'')+realizedPnl.toFixed(2)+' USD'}</Text><Text style={n.statsLabel}>PNL REALIZADO EXNESS</Text><Pressable onPress={()=>void refreshRealizedPnl()} style={n.statsPnlRefresh}><Text style={n.statsPnlRefreshText}>ACTUALIZAR DESDE EXNESS</Text></Pressable></View>
+     <View style={n.statsBox}><Text style={[n.statsValue,realizedPnl!==null&&{color:realizedPnl>=0?'#28d17c':'#e05252'}]}>{pnlLoading?'…':realizedPnl===null?'—':(realizedPnl>=0?'+':'')+realizedPnl.toFixed(2)+' USD'}</Text><Text style={n.statsLabel}>PNL REALIZADO · ASISTENTES IA</Text><Pressable onPress={()=>void refreshRealizedPnl()} style={n.statsPnlRefresh}><Text style={n.statsPnlRefreshText}>ACTUALIZAR DESDE EXNESS</Text></Pressable></View>
      <View style={n.statsSummary}><View style={n.statsBox}><Text style={n.statsValue}>{filteredOperations.length}</Text><Text style={n.statsLabel}>OPERACIONES</Text></View><View style={n.statsBox}><Text style={n.statsValue}>{tpCount}</Text><Text style={n.statsLabel}>TP GANADAS</Text></View><View style={n.statsBox}><Text style={n.statsValue}>{slCount}</Text><Text style={n.statsLabel}>SL PERDIDAS</Text></View><View style={n.statsBox}><Text style={n.statsValue}>{resolved.length?((tpCount/resolved.length)*100).toFixed(0)+'%':'—'}</Text><Text style={n.statsLabel}>WIN RATE</Text></View></View>
      <View style={n.statsChartWrap}><Text style={n.filterTitle}>EVOLUCIÓN TP / SL</Text><ScrollView horizontal showsHorizontalScrollIndicator={false}><View style={[n.statsChart,{width:graphWidth}]}><View style={n.statsAxis}/><Text style={n.statsChartLabelTop}>+ TP</Text><Text style={n.statsChartLabelBottom}>− SL</Text>{graph.map((point,i)=>{const x=15+i*44;const y=109-(point.net/maxAbs)*85;const prev=i>0?graph[i-1]:null;let line=null;if(prev){const px=15+(i-1)*44;const py=109-(prev.net/maxAbs)*85;const dx=x-px,dy=y-py;const len=Math.sqrt(dx*dx+dy*dy);const angle=Math.atan2(dy,dx)*180/Math.PI;line=<View style={{position:'absolute',left:(px+x)/2-len/2,top:(py+y)/2-1,width:len,height:2,backgroundColor:point.op.outcome==='TP'?'#28d17c':'#e05252',transform:[{rotate:angle+'deg'}]}}/>;}return <React.Fragment key={point.op.id}>{line}<View style={{position:'absolute',left:x-4,top:y-4,width:8,height:8,borderRadius:4,backgroundColor:point.op.outcome==='TP'?'#28d17c':'#e05252'}}/><Text style={{position:'absolute',left:x-15,top:112,color:'#8f98a8',fontSize:7,width:30,textAlign:'center'}}>{i+1}</Text></React.Fragment>;})}</View></ScrollView><Text style={n.operationMeta}>{resolved.length?'Último: '+resolved.length+' operaciones cerradas · '+tpCount+' TP / '+slCount+' SL':'Marcá TP o SL en las operaciones para comenzar a generar la estadística.'}</Text></View>
      <View style={n.statsBox}><Text style={n.statsValue}>{resolved.length?formatDuration(avgMs):'—'}</Text><Text style={n.statsLabel}>TIEMPO PROMEDIO DE OPERACIÓN</Text></View><Text style={n.filterTitle}>RENDIMIENTO POR MODELO</Text>{modelRows.length===0?<Text style={n.modalEmpty}>Aún no hay operaciones cerradas con votos de agentes.</Text>:modelRows.map(row=><View key={row.model} style={n.statsModelRow}><View style={n.statsModelHead}><Text style={n.statsModelName}>{providerModelName(row.model)}</Text><Text style={n.statsModelProvider}>{row.provider}</Text></View><Text style={n.statsModelStats}>BUY {row.buy} · SELL {row.sell} · WAIT {row.wait} · Aciertos {row.hits} · Fallos {row.misses}</Text></View>)}</>;})()}
