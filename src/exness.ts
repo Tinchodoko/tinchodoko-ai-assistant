@@ -774,6 +774,51 @@ export async function getTradingHistory(
 }
 
 
+export type ExnessTransactionEvent = {
+  event_type?: string;
+  operation_id?: string;
+  client_request_id?: string | null;
+  status?: 'success' | 'failed' | 'rejected' | string;
+  error_message?: string;
+  payload?: Record<string, unknown>;
+  event_time?: string;
+};
+
+/** Opens a dedicated transaction stream so AI-originated orders can be correlated with their real Exness order/position IDs. */
+export async function openExnessTransactionStream(
+  c: Credentials,
+  accessPoint: string,
+  onTransaction: (event: ExnessTransactionEvent) => void,
+  onStatus?: (status: 'connecting' | 'connected' | 'disconnected' | 'error') => void,
+): Promise<WebSocket> {
+  if (!accessPoint.trim()) throw new Error('No hay Access Point para recibir transacciones.');
+  const path = `/v1/server-events/accounts/${encodeURIComponent(c.accountId.trim())}/ws/events`;
+  const signed = await headers(c, path);
+  const wsUrl = accessPoint.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:').replace(/\/$/, '') + path;
+  const ws = new (WebSocket as unknown as {
+    new (url: string, protocols?: string | string[], options?: { headers: Record<string, string> }): WebSocket;
+  })(wsUrl, 'exness-ws-protocol', { headers: signed.headers });
+  onStatus?.('connecting');
+  ws.onopen = () => {
+    onStatus?.('connected');
+    ws.send(JSON.stringify({
+      id: 'tinchodoko-ai-order-correlation',
+      subscribe: { event: 'transactions' },
+    }));
+  };
+  ws.onmessage = event => {
+    try {
+      const message = JSON.parse(String(event.data)) as ExnessTransactionEvent;
+      if (message.event_type === 'transaction_event') onTransaction(message);
+    } catch {
+      // Ignore unrelated or malformed frames; never log credentials or signed headers.
+    }
+  };
+  ws.onerror = () => onStatus?.('error');
+  ws.onclose = () => onStatus?.('disconnected');
+  return ws;
+}
+
 export type AccountStreamEvent = {
   event_type?: string;
   event_time?: string;
