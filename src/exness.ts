@@ -988,6 +988,23 @@ export async function openMarketPosition(
   return requestJson(accessPoint, path, c, 'POST', body);
 }
 
+export type ExnessOperationStatus = {
+  operation_id: string;
+  status: 'pending' | 'confirmed' | 'rejected' | 'failed';
+  error_message?: string;
+};
+
+export async function getTradingOperationStatus(
+  c: Credentials,
+  accessPoint: string,
+  operationId: string,
+): Promise<ExnessOperationStatus> {
+  const cleanId = operationId.trim();
+  if (!/^\d{1,20}$/.test(cleanId)) throw new Error('operation_id de Exness no válido.');
+  const path = `/v1/trading/accounts/${encodeURIComponent(c.accountId.trim())}/operations/${encodeURIComponent(cleanId)}`;
+  return getJson<ExnessOperationStatus>(accessPoint, path, c);
+}
+
 export async function placeLimitOrder(
   c: Credentials,
   accessPoint: string,
