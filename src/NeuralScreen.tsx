@@ -12,7 +12,7 @@ export type NeuralProvider = { id:string; provider:AiProvider; model:string; api
 export type NeuralRunner = (provider:NeuralProvider, question:string)=>Promise<string>;
 type ImportLog = {id:string;symbol:string;timeframe:string;requested:number;received:number;at:number;status:string;firstCandle?:string;lastCandle?:string;gapCount?:number;weekendGapCount?:number;missingCandles?:number;observedSpanMs?:number;expectedSpanMs?:number;weekendGapHours?:number;message?:string};
 type OperationAgent = {provider:string;model:string;signal:'BUY'|'SELL'|'WAIT'};
-type OperationRecord = {id:string;pair:string;timeframe:string;signal:'BUY'|'SELL';consensus:string;entry:number|null;tp:number|null;sl:number|null;volume:string;recommendedAt:number;resolvedAt?:number;outcome?:'TP'|'SL';status:'PENDING'|'IGNORED'|'OPENED';expiresAt:number;statusAt?:number;agents:OperationAgent[]};
+type OperationRecord = {id:string;pair:string;timeframe:string;signal:'BUY'|'SELL';consensus:string;entry:number|null;tp:number|null;sl:number|null;volume:string;recommendedAt:number;resolvedAt?:number;outcome?:'TP'|'SL';status:'PENDING'|'IGNORED'|'OPENED';expiresAt:number;statusAt?:number;exnessReferences?:string[];agents:OperationAgent[]};
 type ChatMessage = {id:string;provider:string;model:string;question:string;answer:string;ms:number;error?:boolean;at:number;kind?:'ai'|'consensus'|'operation-ignored'|'operation-opened';operationId?:string};
 const UI_STATE_KEY='tinchodoko.ai.neural.ui.v1'; // fullscreen history/filter/trade controls
 const QUICK_QUESTIONS=['What trend is currently visible according to the imported data?','Is there enough confirmation for a BUY or SELL entry right now?','What is the current market bias: bullish, bearish, or sideways?','Are EMA20 and EMA50 confirming the same directional trend?','What does RSI indicate about current momentum and market condition?','What does ADX indicate about the current trend strength?','What is MACD indicating about momentum and possible direction?','Is there a breakout or rejection confirmed by the latest candles?','Are the Bollinger Bands indicating expansion, contraction, or consolidation?','What is the safest signal according to the complete imported data and why?'];
@@ -20,6 +20,8 @@ const QUICK_QUESTIONS=['What trend is currently visible according to the importe
 const LOG_KEY='tinchodoko.market.import.log.v1';
 const OPERATIONS_KEY='tinchodoko.ai.neural.operations.v1';
 const HISTORY_KEY='tinchodoko.ai.neural.chat.v1';
+function collectExnessReferences(value:unknown,depth=0,found:string[]=[]):string[]{if(depth>6||value===null||typeof value!=='object')return found;if(Array.isArray(value)){for(const item of value)collectExnessReferences(item,depth+1,found);return found;}const record=value as Record<string,unknown>;for(const key of ['operation_id','order_id','position_id','deal_id','origin_order_id','ticket']){const raw=record[key];if(typeof raw==='string'||typeof raw==='number'){const id=String(raw).trim();if(id&&id!=='0'&&!found.includes(id))found.push(id);}}for(const child of Object.values(record))collectExnessReferences(child,depth+1,found);return found;}
+function exnessDealReferences(value:unknown,depth=0,found:string[]=[]):string[]{if(depth>6||value===null||typeof value!=='object')return found;if(Array.isArray(value)){for(const item of value)exnessDealReferences(item,depth+1,found);return found;}const record=value as Record<string,unknown>;for(const key of ['operation_id','order_id','position_id','deal_id','origin_order_id','ticket']){const raw=record[key];if(typeof raw==='string'||typeof raw==='number'){const id=String(raw).trim();if(id&&id!=='0'&&!found.includes(id))found.push(id);}}for(const child of Object.values(record))exnessDealReferences(child,depth+1,found);return found;}
 const DEFAULT_INSTRUCTIONS=`The response must be returned in structured JSON format using this style.
 The examples below are ONLY examples of the required response format. They are NOT real answers and must NOT be repeated or copied as the answer.
 
@@ -202,7 +204,9 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
    setPnlLoading(true);
    try{
      const history=await getTradingHistory(credentials,accessPoint,'all');
-     const total=history.deals.reduce((sum,item)=>{
+     const assistantReferences=new Set(operations.filter(op=>op.status==='OPENED'&&op.exnessReferences?.length).flatMap(op=>op.exnessReferences??[]));
+     const assistantDeals=history.deals.filter(item=>exnessDealReferences(item).some(reference=>assistantReferences.has(reference)));
+     const total=assistantDeals.reduce((sum,item)=>{
        const deal=item.deal&&typeof item.deal==='object'?item.deal as Record<string,unknown>:item;
        let amount=0;
        for(const key of ['profit','commission','swap','fee','storage','admin_fee']){
@@ -211,7 +215,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
        }
        return sum+amount;
      },0);
-     setRealizedPnl(total);
+     setRealizedPnl(assistantReferences.size?total:null);
    }catch(error){Alert.alert('PNL EXNESS','No se pudo recuperar el PNL realizado: '+(error instanceof Error?error.message:String(error)));}
    finally{setPnlLoading(false);}
  }
@@ -241,8 +245,9 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
      if(entry<=0)throw new Error('No se pudo ajustar el ENTRY a una cotización válida de Exness.');
      const stopLoss=op.sl==null?undefined:String(roundPrice(Number(op.sl)));
      const takeProfit=op.tp==null?undefined:String(roundPrice(Number(op.tp)));
-     await placeLimitOrder(credentials,accessPoint,{instrument:op.pair,direction:op.signal==='BUY'?'buy':'sell',volume,price:String(entry),stopLoss,takeProfit});
-     const now=Date.now();setOperations(current=>current.map(x=>x.id===op.id?{...x,status:'OPENED',statusAt:now,resolvedAt:now}:x));
+     const orderResult=await placeLimitOrder(credentials,accessPoint,{instrument:op.pair,direction:op.signal==='BUY'?'buy':'sell',volume,price:String(entry),stopLoss,takeProfit});
+     const exnessReferences=collectExnessReferences(orderResult);
+     const now=Date.now();setOperations(current=>current.map(x=>x.id===op.id?{...x,status:'OPENED',statusAt:now,resolvedAt:now,exnessReferences}:x));
      const msg={id:'opmsg-opened-'+op.id,provider:'TS',model:'TypeScript',question:'',answer:'OPERACION ABIERTA\n'+op.signal+' CONSENSO '+op.consensus+'\\nENTRY - TP - SL '+entry+' - '+(op.tp??'—')+' - '+(op.sl??'—'),ms:0,at:now,kind:'operation-opened' as const,operationId:op.id};setMessages(current=>current.some(x=>x.id===msg.id)?current:[...current,msg]);
    }catch(error){Alert.alert('ORDEN RECHAZADA',error instanceof Error?error.message:String(error));}
    finally{setTradeSubmitting(false);}
