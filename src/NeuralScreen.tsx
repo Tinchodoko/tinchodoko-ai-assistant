@@ -12,7 +12,7 @@ export type NeuralProvider = { id:string; provider:AiProvider; model:string; api
 export type NeuralRunner = (provider:NeuralProvider, question:string)=>Promise<string>;
 type ImportLog = {id:string;symbol:string;timeframe:string;requested:number;received:number;at:number;status:string;firstCandle?:string;lastCandle?:string;gapCount?:number;weekendGapCount?:number;missingCandles?:number;observedSpanMs?:number;expectedSpanMs?:number;weekendGapHours?:number;message?:string};
 type OperationAgent = {provider:string;model:string;signal:'BUY'|'SELL'|'WAIT'};
-type OperationRecord = {id:string;pair:string;timeframe:string;signal:'BUY'|'SELL';consensus:string;entry:number|null;tp:number|null;sl:number|null;volume:string;recommendedAt:number;resolvedAt?:number;outcome?:'TP'|'SL';status:'PENDING'|'IGNORED'|'OPENED';expiresAt:number;statusAt?:number;exnessReferences?:string[];agents:OperationAgent[]};
+type OperationRecord = {id:string;pair:string;timeframe:string;signal:'BUY'|'SELL';consensus:string;entry:number|null;tp:number|null;sl:number|null;volume:string;recommendedAt:number;resolvedAt?:number;outcome?:'TP'|'SL';status:'PENDING'|'IGNORED'|'OPENED';expiresAt:number;statusAt?:number;autoExecuted?:boolean;exnessReferences?:string[];agents:OperationAgent[]};
 type ChatMessage = {id:string;provider:string;model:string;question:string;answer:string;ms:number;error?:boolean;at:number;kind?:'ai'|'consensus'|'operation-ignored'|'operation-opened';operationId?:string};
 const UI_STATE_KEY='tinchodoko.ai.neural.ui.v1'; // fullscreen history/filter/trade controls
 const QUICK_QUESTIONS=['What trend is currently visible according to the imported data?','Is there enough confirmation for a BUY or SELL entry right now?','What is the current market bias: bullish, bearish, or sideways?','Are EMA20 and EMA50 confirming the same directional trend?','What does RSI indicate about current momentum and market condition?','What does ADX indicate about the current trend strength?','What is MACD indicating about momentum and possible direction?','Is there a breakout or rejection confirmed by the latest candles?','Are the Bollinger Bands indicating expansion, contraction, or consolidation?','What is the safest signal according to the complete imported data and why?'];
@@ -99,7 +99,7 @@ function safeDate(value?:string|number){if(value===undefined||value===null)retur
 function buildImportAnswer(imports:ImportLog[]){if(!imports.length)return 'Lista de importaciones\\nNo hay importaciones guardadas.';return ['Lista de importaciones',...imports.map(x=>`${x.symbol} ${x.timeframe} ${x.status} · ${x.received}/${x.requested} velas`),'Seleccione un par si desea obtener más información.'].join('\\n');}
 function isImportQuestion(text:string){return /historial.*import|importad|importacion|importaciones|qué historiales|que historiales/i.test(text);}
 
-export default function NeuralScreen({providers,runner,accountId,credentials,accessPoint,onOpenProviderSettings}:{providers:NeuralProvider[];runner:NeuralRunner;accountId:string;credentials:Credentials;accessPoint:string;onOpenProviderSettings:()=>void}){
+export default function NeuralScreen({providers,runner,accountId,credentials,accessPoint,autoTradingEnabled,onOpenProviderSettings}:{providers:NeuralProvider[];runner:NeuralRunner;accountId:string;credentials:Credentials;accessPoint:string;autoTradingEnabled:boolean;onOpenProviderSettings:()=>void}){
  const [instructions,setInstructions]=useState(DEFAULT_INSTRUCTIONS);
  const [instructionsExpanded,setInstructionsExpanded]=useState(true);
  const [instructionsEditorOpen,setInstructionsEditorOpen]=useState(false);
@@ -146,6 +146,9 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  const historyScrollRef=useRef<ScrollView|null>(null);
  const [operationPairFilter,setOperationPairFilter]=useState<string|null>(null);
  const [operationTfFilter,setOperationTfFilter]=useState<string|null>(null);
+ const tradeSubmittingRef=useRef(false);
+ const autoExecutionQueueRef=useRef<Promise<void>>(Promise.resolve());
+ const autoExecutionIdsRef=useRef<Set<string>>(new Set());
  const analysisRunRef=useRef(0);
  const analysisQuestionRef=useRef('');
 
@@ -229,8 +232,8 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  function setOperationOutcome(id:string,outcome:'TP'|'SL'){setOperations(current=>current.map(op=>{if(op.id!==id)return op;if(op.outcome===outcome)return {...op,outcome:undefined,resolvedAt:undefined};return {...op,outcome,resolvedAt:Date.now()};}));}
  function operationAgentsCount(op:OperationRecord){const parts=op.consensus.split('/');return {winners:Number(parts[0])||op.agents.filter(a=>a.signal===op.signal).length,total:Number(parts[1])||op.agents.length};}
  function normalizedTradeVolume(value:string){const clean=value.trim();return /^\d+(?:\.\d+)?$/.test(clean)&&Number(clean)>0?clean:'0.01';}
- function recordRecommendedOperation(consensus:ChatMessage,results:ChatMessage[],importItem:ImportLog){const data=parseStructuredAnswer(consensus.answer,importItem);if(!data||data.signal==='WAIT')return;const agents=results.filter(x=>!x.error).map(x=>{const parsed=parseStructuredAnswer(x.answer,importItem);return parsed?{provider:x.provider,model:x.model,signal:parsed.signal}:null;}).filter((x):x is OperationAgent=>Boolean(x));let consensusText='';try{const raw=JSON.parse(consensus.answer);consensusText=String(raw.consensus||'');}catch{}if(!consensusText)consensusText=agents.filter(x=>x.signal===data.signal).length+'/'+agents.length;const operation:OperationRecord={id:'op-'+consensus.id,pair:data.pair||importItem.symbol,timeframe:importItem.timeframe,signal:data.signal,consensus:consensusText,entry:data.entry,tp:data.tp,sl:data.sl,volume:normalizedTradeVolume(tradeVolume),recommendedAt:consensus.at,status:'PENDING',expiresAt:consensus.at+120000,agents};setOperations(current=>[...current,operation]);}
- const pendingOperations=useMemo(()=>operations.filter(op=>op.status==='PENDING'&&op.expiresAt>operationTick).sort((a,b)=>a.recommendedAt-b.recommendedAt),[operations,operationTick]);
+ function recordRecommendedOperation(consensus:ChatMessage,results:ChatMessage[],importItem:ImportLog){const data=parseStructuredAnswer(consensus.answer,importItem);if(!data||data.signal==='WAIT')return;const agents=results.filter(x=>!x.error).map(x=>{const parsed=parseStructuredAnswer(x.answer,importItem);return parsed?{provider:x.provider,model:x.model,signal:parsed.signal}:null;}).filter((x):x is OperationAgent=>Boolean(x));let consensusText='';try{const raw=JSON.parse(consensus.answer);consensusText=String(raw.consensus||'');}catch{}if(!consensusText)consensusText=agents.filter(x=>x.signal===data.signal).length+'/'+agents.length;const operation:OperationRecord={id:'op-'+consensus.id,pair:data.pair||importItem.symbol,timeframe:importItem.timeframe,signal:data.signal,consensus:consensusText,entry:data.entry,tp:data.tp,sl:data.sl,volume:normalizedTradeVolume(tradeVolume),recommendedAt:consensus.at,status:'PENDING',expiresAt:consensus.at+120000,agents};if(operations.some(item=>item.id===operation.id)||autoExecutionIdsRef.current.has(operation.id))return;setOperations(current=>current.some(item=>item.id===operation.id)?current:[...current,operation]);if(autoTradingEnabled){autoExecutionIdsRef.current.add(operation.id);autoExecutionQueueRef.current=autoExecutionQueueRef.current.then(()=>confirmOperationLimitOrder(operation,true)).catch(error=>{Alert.alert('OPERACION AUTOMATICA',error instanceof Error?error.message:String(error));});}}
+ const pendingOperations=useMemo(()=>operations.filter(op=>(op.status==='PENDING'&&op.expiresAt>operationTick)||(op.status==='OPENED'&&op.autoExecuted)).sort((a,b)=>a.recommendedAt-b.recommendedAt),[operations,operationTick]);
  async function ignoreOperation(op:OperationRecord){if(op.status!=='PENDING')return;const now=Date.now();setOperations(current=>current.map(x=>x.id===op.id?{...x,status:'IGNORED',statusAt:now,resolvedAt:now}:x));const msg={id:'opmsg-ignored-'+op.id,provider:'TS',model:'TypeScript',question:'',answer:'OPERACION IGNORADA\n'+op.signal+' CONSENSO '+op.consensus+'\\nENTRY - TP - SL '+(op.entry??'—')+' - '+(op.tp??'—')+' - '+(op.sl??'—'),ms:0,at:now,kind:'operation-ignored' as const,operationId:op.id};setMessages(current=>current.some(x=>x.id===msg.id)?current:[...current,msg]);}
  async function confirmOperationLimitOrder(op:OperationRecord){
    if(tradeSubmitting)return;
@@ -262,7 +265,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
          if(expectedOperationId&&event.operation_id===expectedOperationId&&resolveTransaction){resolveTransaction(event);resolveTransaction=null;}
          else bufferedTransactions.push(event);
        });
-     }catch{}
+     }catch(error){if(automatic)throw new Error('No se pudo verificar el canal de transacciones de Exness. No se envió la orden automática. '+(error instanceof Error?error.message:String(error)));}
      const orderResult=await placeLimitOrder(credentials,accessPoint,{instrument:op.pair,direction:op.signal==='BUY'?'buy':'sell',volume,price:String(entry),stopLoss,takeProfit});
      expectedOperationId=typeof orderResult.operation_id==='string'?orderResult.operation_id:'';
      let transactionEvent=bufferedTransactions.find(event=>!!expectedOperationId&&event.operation_id===expectedOperationId)??null;
@@ -275,10 +278,10 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
      if(transactionSocket){try{transactionSocket.close();}catch{}transactionSocket=null;}
      if(transactionEvent&&(transactionEvent.status==='rejected'||transactionEvent.status==='failed'))throw new Error(transactionEvent.error_message||'Exness rechazó la operación.');
      const exnessReferences=transactionEvent?.status==='success'?collectExnessReferences(transactionEvent).filter(reference=>reference!==expectedOperationId):[];
-     const now=Date.now();setOperations(current=>current.map(x=>x.id===op.id?{...x,status:'OPENED',statusAt:now,resolvedAt:now,exnessReferences}:x));
+     const now=Date.now();setOperations(current=>current.map(x=>x.id===op.id?{...x,status:'OPENED',statusAt:now,resolvedAt:now,autoExecuted:automatic,exnessReferences}:x));
      const msg={id:'opmsg-opened-'+op.id,provider:'TS',model:'TypeScript',question:'',answer:'OPERACION ABIERTA\n'+op.signal+' CONSENSO '+op.consensus+'\\nENTRY - TP - SL '+entry+' - '+(op.tp??'—')+' - '+(op.sl??'—'),ms:0,at:now,kind:'operation-opened' as const,operationId:op.id};setMessages(current=>current.some(x=>x.id===msg.id)?current:[...current,msg]);
    }catch(error){Alert.alert('ORDEN RECHAZADA',error instanceof Error?error.message:String(error));}
-   finally{if(transactionSocket){try{transactionSocket.close();}catch{}}setTradeSubmitting(false);}
+   finally{if(transactionSocket){try{transactionSocket.close();}catch{}}tradeSubmittingRef.current=false;setTradeSubmitting(false);}
  }
 
  async function marketContext(chosen:ImportLog):Promise<string>{
