@@ -4,7 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as FileSystem from 'expo-file-system/legacy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Credentials } from './exness';
-import { getCurrentTick, getMarketCandles, getTradingHistory, placeLimitOrder, type MarketTimeframe } from './exness';
+import { getCurrentTick, getMarketCandles, getTradingHistory, openExnessTransactionStream, placeLimitOrder, type ExnessTransactionEvent, type MarketTimeframe } from './exness';
 import { calculateIndicatorSeries } from './marketIndicators';
 
 type AiProvider = 'groq'|'gemini'|'nvidia'|'cloudflare'|'openrouter';
@@ -210,7 +210,9 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
        const deal=item.deal&&typeof item.deal==='object'?item.deal as Record<string,unknown>:item;
        let amount=0;
        for(const key of ['profit','commission','swap','fee','storage','admin_fee']){
-         const raw=deal[key];const value=typeof raw==='number'?raw:typeof raw==='string'?Number(raw):NaN;
+         const raw=deal[key];
+         const candidate=raw&&typeof raw==='object'&&'amount' in raw?(raw as Record<string,unknown>).amount:raw;
+         const value=typeof candidate==='number'?candidate:typeof candidate==='string'?Number(candidate):NaN;
          if(Number.isFinite(value))amount+=value;
        }
        return sum+amount;
@@ -245,8 +247,29 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
      if(entry<=0)throw new Error('No se pudo ajustar el ENTRY a una cotización válida de Exness.');
      const stopLoss=op.sl==null?undefined:String(roundPrice(Number(op.sl)));
      const takeProfit=op.tp==null?undefined:String(roundPrice(Number(op.tp)));
+     const bufferedTransactions:ExnessTransactionEvent[]=[];
+     let expectedOperationId='';
+     let resolveTransaction:((event:ExnessTransactionEvent|null)=>void)|null=null;
+     let transactionSocket:WebSocket|null=null;
+     try{
+       transactionSocket=await openExnessTransactionStream(credentials,accessPoint,event=>{
+         if(!event.operation_id)return;
+         if(expectedOperationId&&event.operation_id===expectedOperationId&&resolveTransaction){resolveTransaction(event);resolveTransaction=null;}
+         else bufferedTransactions.push(event);
+       });
+     }catch{}
      const orderResult=await placeLimitOrder(credentials,accessPoint,{instrument:op.pair,direction:op.signal==='BUY'?'buy':'sell',volume,price:String(entry),stopLoss,takeProfit});
-     const exnessReferences=collectExnessReferences(orderResult);
+     expectedOperationId=typeof orderResult.operation_id==='string'?orderResult.operation_id:'';
+     let transactionEvent=bufferedTransactions.find(event=>!!expectedOperationId&&event.operation_id===expectedOperationId)??null;
+     if(!transactionEvent&&expectedOperationId&&transactionSocket){
+       transactionEvent=await new Promise<ExnessTransactionEvent|null>(resolve=>{
+         const timeout=setTimeout(()=>{resolveTransaction=null;resolve(null);},10000);
+         resolveTransaction=event=>{clearTimeout(timeout);resolve(event);};
+       });
+     }
+     if(transactionSocket){try{transactionSocket.close();}catch{}transactionSocket=null;}
+     if(transactionEvent&&(transactionEvent.status==='rejected'||transactionEvent.status==='failed'))throw new Error(transactionEvent.error_message||'Exness rechazó la operación.');
+     const exnessReferences=transactionEvent?.status==='success'?collectExnessReferences(transactionEvent).filter(reference=>reference!==expectedOperationId):[];
      const now=Date.now();setOperations(current=>current.map(x=>x.id===op.id?{...x,status:'OPENED',statusAt:now,resolvedAt:now,exnessReferences}:x));
      const msg={id:'opmsg-opened-'+op.id,provider:'TS',model:'TypeScript',question:'',answer:'OPERACION ABIERTA\n'+op.signal+' CONSENSO '+op.consensus+'\\nENTRY - TP - SL '+entry+' - '+(op.tp??'—')+' - '+(op.sl??'—'),ms:0,at:now,kind:'operation-opened' as const,operationId:op.id};setMessages(current=>current.some(x=>x.id===msg.id)?current:[...current,msg]);
    }catch(error){Alert.alert('ORDEN RECHAZADA',error instanceof Error?error.message:String(error));}
