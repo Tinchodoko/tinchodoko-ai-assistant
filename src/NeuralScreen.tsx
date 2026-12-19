@@ -457,7 +457,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
    const timer=setInterval(()=>{void check();},2000);
    void check();
    return()=>clearInterval(timer);
- },[autoAnalysisLoaded,autoAnalysisEnabled,appIsActive,accessPoint,credentials.apiKey,credentials.secret,credentials.accountId,activeProviders.length,busy,autoAnalysisSchedules,imports]);
+ },[autoAnalysisLoaded,autoAnalysisEnabled,appIsActive,accessPoint,credentials.apiKey,credentials.secret,credentials.accountId,activeProviders.length,busy,autoAnalysisRunning,autoAnalysisSchedules,imports]);
 
  return <><ScrollView contentContainerStyle={n.content} onScrollBeginDrag={()=>{if(importPickerOpen)setImportPickerOpen(false);}}>
    <View style={n.neuralHeader}>
