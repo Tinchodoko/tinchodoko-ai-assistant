@@ -415,7 +415,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
      if(analysisRunRef.current!==runId)break;
      const consensus=buildConsensus(results,q,importItem);recordRecommendedOperation(consensus,results,importItem);setMessages(current=>[...current,...results,consensus]);
      if(queueIndex<queue.length-1)await new Promise(resolve=>setTimeout(resolve,5000));
-   }}finally{if(analysisRunRef.current===runId){analysisQuestionRef.current='';setBusy(false);}}
+   }}catch(error){if(scheduledItem)throw error;Alert.alert('ANÁLISIS',error instanceof Error?error.message:String(error));}finally{if(analysisRunRef.current===runId){analysisQuestionRef.current='';setBusy(false);}}
  }
  async function cancelCurrentAnalysis(){
    if(!busy)return;
