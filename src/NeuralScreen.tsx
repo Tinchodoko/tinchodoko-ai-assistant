@@ -24,6 +24,8 @@ const AUTO_ANALYSIS_KEY='tinchodoko.ai.autoAnalysis.schedules.v1';
 const TF_MS:Record<MarketTimeframe,number>={M1:60000,M5:300000,M15:900000,M30:1800000,H1:3600000,H4:14400000};
 const gcd=(a:number,b:number):number=>b?gcd(b,a%b):a;
 const lcm=(a:number,b:number)=>a/gcd(a,b)*b;
+function scheduleIntervalMs(schedule:AutoAnalysisSchedule){const base=TF_MS[schedule.timeframe];const frequency=schedule.frequency==='6H'?21600000:schedule.frequency==='12H'?43200000:base;return schedule.frequency==='CLOSE'?base:lcm(base,frequency);}
+function scheduleIntervalLabel(ms:number){return ms%3600000===0?'cada '+(ms/3600000)+' horas':'cada '+(ms/60000)+' minutos';}
 const HISTORY_KEY='tinchodoko.ai.neural.chat.v1';
 function collectExnessReferences(value:unknown,depth=0,found:string[]=[]):string[]{if(depth>6||value===null||typeof value!=='object')return found;if(Array.isArray(value)){for(const item of value)collectExnessReferences(item,depth+1,found);return found;}const record=value as Record<string,unknown>;for(const key of ['operation_id','order_id','position_id','deal_id','origin_order_id','ticket']){const raw=record[key];if(typeof raw==='string'||typeof raw==='number'){const id=String(raw).trim();if(id&&id!=='0'&&!found.includes(id))found.push(id);}}for(const child of Object.values(record))collectExnessReferences(child,depth+1,found);return found;}
 function exnessDealReferences(value:unknown,depth=0,found:string[]=[]):string[]{if(depth>6||value===null||typeof value!=='object')return found;if(Array.isArray(value)){for(const item of value)exnessDealReferences(item,depth+1,found);return found;}const record=value as Record<string,unknown>;for(const key of ['operation_id','order_id','position_id','deal_id','origin_order_id','ticket']){const raw=record[key];if(typeof raw==='string'||typeof raw==='number'){const id=String(raw).trim();if(id&&id!=='0'&&!found.includes(id))found.push(id);}}for(const child of Object.values(record))exnessDealReferences(child,depth+1,found);return found;}
@@ -436,9 +438,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
      if(autoAnalysisRunningRef.current||!appIsActive||busy)return;
      const now=Date.now();
      const due=autoAnalysisSchedules.map(schedule=>{
-       const base=TF_MS[schedule.timeframe];
-       const frequency=schedule.frequency==='6H'?21600000:schedule.frequency==='12H'?43200000:base;
-       const interval=schedule.frequency==='CLOSE'?base:lcm(base,frequency);
+       const interval=scheduleIntervalMs(schedule);
        const boundary=Math.floor(now/interval)*interval;
        return {schedule,boundary,dueAt:boundary+5000};
      }).filter(item=>item.schedule.enabled&&item.dueAt<=now&&item.boundary>item.schedule.lastBoundary);
@@ -514,7 +514,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
     </View>
     <Pressable onPress={()=>{setImportPickerMode('schedule');setSelectedImportIds([]);setImportPickerOpen(true);}} style={{minHeight:42,borderWidth:1,borderColor:'#3b4350',borderRadius:8,alignItems:'center',justifyContent:'center',backgroundColor:'#0f131a'}}><Text style={{color:'#fff',fontSize:11,fontWeight:'900'}}>+ AGREGAR PARES Y TIMEFRAMES</Text></Pressable>
     {autoAnalysisSchedules.length===0?<Text style={n.empty}>Todavía no hay análisis programados.</Text>:autoAnalysisSchedules.map(schedule=><View key={schedule.id} style={{flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:'#303744',borderRadius:9,padding:10,backgroundColor:'#0f131a'}}>
-      <View style={{flex:1,gap:3}}><Text style={{color:'#fff',fontWeight:'900',fontSize:12}}>{schedule.symbol} · {schedule.timeframe}</Text><Text style={{color:'#9da6b5',fontSize:10}}>{schedule.frequency==='CLOSE'?'Cada cierre de vela':schedule.frequency==='6H'?'Cada 6 horas':'Cada 12 horas'} · {schedule.lastRunAt?safeDate(schedule.lastRunAt):'Pendiente de primera ejecución'}</Text><Text style={{color:schedule.lastStatus.startsWith('ERROR')?'#e05252':'#9da6b5',fontSize:10}}>{schedule.lastStatus}</Text></View>
+      <View style={{flex:1,gap:3}}><Text style={{color:'#fff',fontWeight:'900',fontSize:12}}>{schedule.symbol} · {schedule.timeframe}</Text><Text style={{color:'#9da6b5',fontSize:10}}>{schedule.frequency==='CLOSE'?'Cada cierre de vela':(schedule.frequency==='6H'?'Frecuencia solicitada 6H':'Frecuencia solicitada 12H')+' · '+scheduleIntervalLabel(scheduleIntervalMs(schedule))} · {schedule.lastRunAt?safeDate(schedule.lastRunAt):'Pendiente de primera ejecución'}</Text><Text style={{color:schedule.lastStatus.startsWith('ERROR')?'#e05252':'#9da6b5',fontSize:10}}>{schedule.lastStatus}</Text></View>
       <Pressable onPress={()=>removeAutoSchedule(schedule.id)} style={{padding:8}}><Text style={{color:'#e05252',fontWeight:'900'}}>ELIMINAR</Text></Pressable>
     </View>)}
     {autoAnalysisEnabled&&<Text style={{color:appIsActive?'#28d17c':'#f0a429',fontSize:10,fontWeight:'900'}}>{!appIsActive?'PAUSADO · APLICACIÓN EN SEGUNDO PLANO':autoAnalysisRunning?'EJECUTANDO ANÁLISIS...':'PROGRAMADOR ACTIVO · PRIMER PLANO'}</Text>}
