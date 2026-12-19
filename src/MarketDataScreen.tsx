@@ -323,7 +323,7 @@ async function editCandleQuantity(){const n=Number(candleDraft);if(!Number.isInt
    await AsyncStorage.setItem(datasetKey(credentials.accountId,item.symbol,item.timeframe,item.id),JSON.stringify({id:item.id,symbol:item.symbol,timeframe:item.timeframe,requested:item.requested,received:candles.length,importedAt:now,candles}));
    const existing=await AsyncStorage.getItem(indicatorDatasetKey(credentials.accountId,item.symbol,item.timeframe,item.id));
    if(existing){try{const saved=JSON.parse(existing);const cfg=normalizeIndicatorConfig(saved?.configuration??indicatorConfigRef.current);const rows=calculateIndicatorSeries(candles,cfg);const snapshot=calculateIndicators(candles,cfg);await AsyncStorage.setItem(indicatorDatasetKey(credentials.accountId,item.symbol,item.timeframe,item.id),JSON.stringify({version:2,symbol:item.symbol,timeframe:item.timeframe,sourceCandleCount:candles.length,generatedAt:now,configuration:cfg,rows}));setIndicatorAvailable(old=>({...old,[item.id]:true}));if(indicatorSourceRef.current?.id===item.id){setIndicator(snapshot);setIndicatorRows(rows);setIndicatorSource(updated);setIndicatorTf(item.timeframe);indicatorSourceRef.current=updated;}}catch{}}
-   const next=logRef.current.map(x=>x.id===item.id?updated:x);logRef.current=next;setLog(next);
+   const next=logRef.current.map(x=>x.id===item.id?updated:x);await saveLog(next);
    setRefreshingImports(old=>({...old,[item.id]:'success'}));setTimeout(()=>setRefreshingImports(old=>{const n={...old};delete n[item.id];return n;}),2500);
   }catch(e){setRefreshingImports(old=>({...old,[item.id]:'success'}));setTimeout(()=>setRefreshingImports(old=>{const n={...old};delete n[item.id];return n;}),2500);Alert.alert('ACTUALIZACIÓN FALLIDA',e instanceof Error?e.message:String(e));}
  }
