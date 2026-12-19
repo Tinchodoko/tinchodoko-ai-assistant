@@ -167,11 +167,11 @@ async function calculateIndicatorsForImport(item:LogItem){
  catch(e){Alert.alert('ERROR DE INDICADORES',e instanceof Error?e.message:String(e));}
 }
 async function editCandleQuantity(){const n=Number(candleDraft);if(!Number.isInteger(n)||n<MIN||n>max){Alert.alert('CANTIDAD NO VÁLIDA','Ingresá un número entero entre '+MIN+' y '+max+' velas.');return;}if(!tf)return;setConfig(old=>({...old,[tf]:n}));setCandleEditorOpen(false);setCandleDraft('');}
- async function saveLog(next:LogItem[]){const trimmed=next.slice(0,200);setLog(trimmed);await AsyncStorage.setItem(LOG_KEY,JSON.stringify(trimmed));}
+ async function saveLog(next:LogItem[]){const trimmed=next.slice(0,200);logRef.current=trimmed;setLog(trimmed);await AsyncStorage.setItem(LOG_KEY,JSON.stringify(trimmed));}
  async function deleteImport(item:LogItem){
   Alert.alert('CONFIRMAR ELIMINACIÓN','DESEA ELIMINAR LA IMPORTACIÓN\n'+item.symbol+'\\n'+item.timeframe+' - '+item.received+'/'+item.requested+' velas\\n'+formatDate(item.at),[
    {text:'CANCELAR',style:'cancel'},
-   {text:'CONFIRMAR',style:'destructive',onPress:async()=>{try{await AsyncStorage.removeItem(datasetKey(credentials.accountId,item.symbol,item.timeframe,item.id));await AsyncStorage.removeItem(datasetKey(credentials.accountId,item.symbol,item.timeframe));await AsyncStorage.removeItem(indicatorDatasetKey(credentials.accountId,item.symbol,item.timeframe,item.id));const next=log.filter(x=>x.id!==item.id);await saveLog(next);if(indicatorSource?.id===item.id){setIndicator(null);setIndicatorRows([]);setIndicatorSource(null);setIndicatorTf(null);}Alert.alert('IMPORTACIÓN ELIMINADA','Los datos de la importación fueron eliminados del dispositivo.');}catch(e){Alert.alert('ERROR AL ELIMINAR',e instanceof Error?e.message:String(e));}}}
+   {text:'CONFIRMAR',style:'destructive',onPress:async()=>{try{await AsyncStorage.removeItem(datasetKey(credentials.accountId,item.symbol,item.timeframe,item.id));await AsyncStorage.removeItem(datasetKey(credentials.accountId,item.symbol,item.timeframe));await AsyncStorage.removeItem(indicatorDatasetKey(credentials.accountId,item.symbol,item.timeframe,item.id));const next=logRef.current.filter(x=>x.id!==item.id);await saveLog(next);if(indicatorSource?.id===item.id){setIndicator(null);setIndicatorRows([]);setIndicatorSource(null);setIndicatorTf(null);}Alert.alert('IMPORTACIÓN ELIMINADA','Los datos de la importación fueron eliminados del dispositivo.');}catch(e){Alert.alert('ERROR AL ELIMINAR',e instanceof Error?e.message:String(e));}}}
   ]);
  }
  async function restorePersistedIndicators(item:LogItem){
@@ -303,7 +303,7 @@ async function editCandleQuantity(){const n=Number(candleDraft);if(!Number.isInt
     if(existingIndicatorRaw){
      try{const saved=JSON.parse(existingIndicatorRaw);const cfg=normalizeIndicatorConfig(saved?.configuration??indicatorConfigRef.current);const rows=calculateIndicatorSeries(candles,cfg);const snapshot=calculateIndicators(candles,cfg);await AsyncStorage.setItem(indicatorDatasetKey(credentials.accountId,item.symbol,timeframe,item.id),JSON.stringify({version:2,symbol:item.symbol,timeframe,sourceCandleCount:candles.length,generatedAt:now,configuration:cfg,rows}));setIndicatorAvailable(old=>({...old,[item.id]:true}));if(indicatorSourceRef.current?.id===item.id){setIndicator(snapshot);setIndicatorRows(rows);setIndicatorSource(updated);setIndicatorTf(timeframe);indicatorSourceRef.current=updated;}}catch{}
     }
-    const next=logRef.current.map(x=>x.id===item.id?updated:x);logRef.current=next;setLog(next);
+    const next=logRef.current.map(x=>x.id===item.id?updated:x);await saveLog(next);
    }catch(e){
     const message=e instanceof Error?e.message:String(e);
     const next=logRef.current.map(x=>x.id===item.id?{...x,at:Date.now(),status:'FALLO' as const,message}:x);
@@ -357,12 +357,12 @@ async function editCandleQuantity(){const n=Number(candleDraft);if(!Number.isInt
    const diagnostics=buildImportDiagnostics(candles,requested,selectedTf);
    const item:LogItem={id:String(now)+'-'+selectedInstrument+'-'+selectedTf,symbol:selectedInstrument,timeframe:selectedTf,requested,received:candles.length,at:now,status:candles.length===requested?'OK':'PARCIAL',message:candles.length===requested?undefined:'Exness devolvió '+candles.length+' de '+requested+' velas.',...diagnostics};
    await AsyncStorage.setItem(datasetKey(credentials.accountId,selectedInstrument,selectedTf,item.id),JSON.stringify({id:item.id,symbol:selectedInstrument,timeframe:selectedTf,requested,received:candles.length,importedAt:now,candles}));
-   await saveLog([item,...log]);
+   await saveLog([item,...logRef.current]);
    Alert.alert(item.status==='OK'?'IMPORTACIÓN COMPLETADA':'IMPORTACIÓN PARCIAL',selectedInstrument+' '+selectedTf+': '+candles.length+'/'+requested+' velas guardadas localmente.');
   }catch(e){
    const message=e instanceof Error?e.message:String(e);const now=Date.now();
    const item:LogItem={id:String(now)+'-'+selectedInstrument+'-'+selectedTf,symbol:selectedInstrument,timeframe:selectedTf,requested,received:0,at:now,status:'FALLO',message,missingCandles:requested};
-   try{await saveLog([item,...log]);}catch{}
+   try{await saveLog([item,...logRef.current]);}catch{}
    Alert.alert('ERROR DE IMPORTACIÓN',message);
   }finally{setBusy(false);}
  }
