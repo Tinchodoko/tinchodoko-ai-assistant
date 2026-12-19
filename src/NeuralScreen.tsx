@@ -128,6 +128,10 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  const [scheduleFrequency,setScheduleFrequency]=useState<'CLOSE'|'6H'|'12H'>('CLOSE');
  const [autoAnalysisRunning,setAutoAnalysisRunning]=useState(false);
  const autoAnalysisRunningRef=useRef(false);
+ const autoAnalysisEnabledRef=useRef(autoAnalysisEnabled);
+ const appIsActiveRef=useRef(appIsActive);
+ useEffect(()=>{autoAnalysisEnabledRef.current=autoAnalysisEnabled;},[autoAnalysisEnabled]);
+ useEffect(()=>{appIsActiveRef.current=appIsActive;},[appIsActive]);
  const [historyExpanded,setHistoryExpanded]=useState(true);
  const [historyFullscreen,setHistoryFullscreen]=useState(false);
  const [importsExpanded,setImportsExpanded]=useState(true);
@@ -442,6 +446,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
      autoAnalysisRunningRef.current=true;setAutoAnalysisRunning(true);
      try{
        for(const item of due){
+         if(!autoAnalysisEnabledRef.current||!appIsActiveRef.current)break;
          const latest=imports.find(x=>x.id===item.schedule.importId);
          setAutoAnalysisSchedules(current=>current.map(x=>x.id===item.schedule.id?{...x,lastBoundary:item.boundary,lastStatus:'ANALIZANDO'}:x));
          if(!latest){setAutoAnalysisSchedules(current=>current.map(x=>x.id===item.schedule.id?{...x,lastRunAt:Date.now(),lastStatus:'ERROR · IMPORTACIÓN NO DISPONIBLE'}:x));continue;}
