@@ -118,6 +118,8 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  const [busy,setBusy]=useState(false);
  const [runtimeStatus,setRuntimeStatus]=useState<Record<string,NeuralProvider['status']>>({});
  const [imports,setImports]=useState<ImportLog[]>([]);
+ const importsRef=useRef<ImportLog[]>([]);
+ useEffect(()=>{importsRef.current=imports;},[imports]);
  const [analysisImport,setAnalysisImport]=useState<ImportLog|null>(null);
  const [analysisQueue,setAnalysisQueue]=useState<ImportLog[]>([]);
  const [selectedImportIds,setSelectedImportIds]=useState<string[]>([]);
@@ -187,6 +189,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
    if(u){try{const ui=JSON.parse(u);if(typeof ui.instructionsExpanded==='boolean')setInstructionsExpanded(ui.instructionsExpanded);if(typeof ui.historyExpanded==='boolean')setHistoryExpanded(ui.historyExpanded);if(typeof ui.importsExpanded==='boolean')setImportsExpanded(ui.importsExpanded);}catch{}}
    setUiLoaded(true);
  }).catch(()=>setUiLoaded(true));},[]);
+ useEffect(()=>{let cancelled=false;const syncImports=async()=>{try{const raw=await AsyncStorage.getItem(LOG_KEY);if(cancelled)return;const parsed=raw?JSON.parse(raw):[];if(Array.isArray(parsed)){const valid=parsed.filter(x=>x&&typeof x.id==='string');setImports(current=>{const same=current.length===valid.length&&current.every((item,index)=>item.id===valid[index]?.id&&item.at===valid[index]?.at&&item.status===valid[index]?.status);return same?current:valid;});}}catch{}};void syncImports();const timer=setInterval(()=>void syncImports(),1500);return()=>{cancelled=true;clearInterval(timer);};},[]);
  useEffect(()=>{if(!activeIds.length&&providers.length&&messages.length===0){const online=providers.filter(p=>p.apiKey&&p.status==='online').map(p=>p.id);if(online.length)setActiveIds(online);}},[providers,messages.length]);
  useEffect(()=>{if(uiLoaded)AsyncStorage.setItem('tinchodoko.ai.neural.instructions',instructions).catch(()=>{});},[instructions,uiLoaded]);
  useEffect(()=>{if(uiLoaded)AsyncStorage.setItem(UI_STATE_KEY,JSON.stringify({instructionsExpanded,historyExpanded,importsExpanded})).catch(()=>{});},[instructionsExpanded,historyExpanded,importsExpanded,uiLoaded]);
