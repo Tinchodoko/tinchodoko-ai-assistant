@@ -4,7 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as FileSystem from 'expo-file-system/legacy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Credentials } from './exness';
-import { getCurrentTick, getMarketCandles, getTradingHistory, getTradingOperationStatus, openExnessTransactionStream, placeLimitOrder, type ExnessTransactionEvent, type ExnessTick, type MarketTimeframe } from './exness';
+import { getCurrentTick, getInstrumentConditions, getMarketCandles, getTradingHistory, getTradingOperationStatus, openExnessTransactionStream, placeLimitOrder, type ExnessTransactionEvent, type ExnessTick, type MarketTimeframe } from './exness';
 import { calculateIndicatorSeries, DEFAULT_INDICATOR_CONFIG } from './marketIndicators';
 
 type AiProvider = 'groq'|'gemini'|'nvidia'|'cloudflare'|'openrouter';
@@ -130,6 +130,8 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  const [autoAnalysisSchedules,setAutoAnalysisSchedules]=useState<AutoAnalysisSchedule[]>([]);
  const [autoAnalysisLoaded,setAutoAnalysisLoaded]=useState(false);
  const [scheduleFrequency,setScheduleFrequency]=useState<'CLOSE'|'6H'|'12H'>('CLOSE');
+ const [autoAnalysisQuestionIndex,setAutoAnalysisQuestionIndex]=useState(1);
+ const [suggestionsMode,setSuggestionsMode]=useState<'manual'|'automatic'>('manual');
  const [autoAnalysisRunning,setAutoAnalysisRunning]=useState(false);
  const autoAnalysisRunningRef=useRef(false);
  const autoAnalysisEnabledRef=useRef(autoAnalysisEnabled);
@@ -201,7 +203,8 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  const activeProviders=effectiveProviders.filter(p=>activeIds.includes(p.id));
  function toggleProvider(id:string){setActiveIds(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);}
  function toggleConversationFilter(){setConversationFilterOpen(v=>{const next=!v;if(next)setSuggestionsOpen(false);return next;});}
- function toggleSuggestions(){setSuggestionsOpen(v=>{const next=!v;if(next){setConversationFilterOpen(false);setImportsExpanded(false);setImportPickerOpen(false);}return next;});}
+ function toggleSuggestions(){setSuggestionsMode('manual');setSuggestionsOpen(v=>{const next=!v;if(next){setConversationFilterOpen(false);setImportsExpanded(false);setImportPickerOpen(false);}return next;});}
+ function chooseAutomaticQuestion(){setSuggestionsMode('automatic');setSuggestionsOpen(true);setConversationFilterOpen(false);setImportsExpanded(false);setImportPickerOpen(false);}
  function toggleImportedMarket(item:ImportLog){setSelectedImportIds(current=>current.includes(item.id)?current.filter(id=>id!==item.id):[...current,item.id]);}
  function confirmImportedSelection(){const selected=imports.filter(x=>selectedImportIds.includes(x.id));if(!selected.length){Alert.alert('ANÁLISIS','Seleccioná al menos un par/timeframe importado.');return;}setImportSelectionLoading(true);setTimeout(()=>{setAnalysisQueue(selected);setAnalysisImport(selected[0]??null);setSelectedImportIds(selected.map(x=>x.id));setImportPickerOpen(false);setImportSelectionLoading(false);},150);}
  function confirmScheduleSelection(){const selected=imports.filter(x=>x.id&&selectedImportIds.includes(x.id)&&['M1','M5','M15','M30','H1','H4'].includes(x.timeframe));if(!selected.length){Alert.alert('ANÁLISIS AUTOMÁTICO','Seleccioná al menos una importación válida.');return;}setAutoAnalysisSchedules(current=>{const next=[...current];for(const item of selected){if(!next.some(x=>x.importId===item.id&&x.frequency===scheduleFrequency)){const base=TF_MS[item.timeframe as MarketTimeframe];const freq=scheduleFrequency==='6H'?21600000:scheduleFrequency==='12H'?43200000:base;const interval=scheduleFrequency==='CLOSE'?base:lcm(base,freq);const boundary=Math.floor(Date.now()/interval)*interval;next.push({id:'schedule-'+item.id+'-'+scheduleFrequency,importId:item.id,symbol:item.symbol,timeframe:item.timeframe as MarketTimeframe,frequency:scheduleFrequency,enabled:true,lastBoundary:boundary,lastRunAt:0,lastStatus:'PENDIENTE'});}}return next;});setImportPickerOpen(false);setSelectedImportIds([]);}
@@ -226,8 +229,8 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  function formatDuration(ms:number){const total=Math.max(0,Math.floor(ms/1000));const days=Math.floor(total/86400);const hours=Math.floor((total%86400)/3600);const minutes=Math.floor((total%3600)/60);const seconds=total%60;if(days)return days+'d '+hours+'h';if(hours)return hours+'h '+minutes+'m';if(minutes)return minutes+'m '+seconds+'s';return seconds+'s';}
  function operationDuration(op:OperationRecord){return op.resolvedAt?formatDuration(op.resolvedAt-op.recommendedAt):'PENDIENTE';}
  useEffect(()=>{const timer=setInterval(()=>setOperationTick(Date.now()),1000);return()=>clearInterval(timer);},[]);
- useEffect(()=>{let cancelled=false;AsyncStorage.getItem(AUTO_ANALYSIS_KEY).then(raw=>{if(cancelled)return;try{const saved=JSON.parse(raw??'null');if(Array.isArray(saved?.schedules))setAutoAnalysisSchedules(saved.schedules.filter((x:any)=>x&&typeof x.id==='string'&&typeof x.importId==='string'&&['M1','M5','M15','M30','H1','H4'].includes(x.timeframe)&&['CLOSE','6H','12H'].includes(x.frequency)));setAutoAnalysisEnabled(saved?.enabled===true);}catch{}setAutoAnalysisLoaded(true);});return()=>{cancelled=true;};},[]);
- useEffect(()=>{if(!autoAnalysisLoaded)return;void AsyncStorage.setItem(AUTO_ANALYSIS_KEY,JSON.stringify({enabled:autoAnalysisEnabled,schedules:autoAnalysisSchedules}));},[autoAnalysisLoaded,autoAnalysisEnabled,autoAnalysisSchedules]);
+ useEffect(()=>{let cancelled=false;AsyncStorage.getItem(AUTO_ANALYSIS_KEY).then(raw=>{if(cancelled)return;try{const saved=JSON.parse(raw??'null');if(Array.isArray(saved?.schedules))setAutoAnalysisSchedules(saved.schedules.filter((x:any)=>x&&typeof x.id==='string'&&typeof x.importId==='string'&&['M1','M5','M15','M30','H1','H4'].includes(x.timeframe)&&['CLOSE','6H','12H'].includes(x.frequency)));setAutoAnalysisEnabled(saved?.enabled===true);setAutoAnalysisQuestionIndex(Number.isInteger(saved?.questionIndex)&&saved.questionIndex>=0&&saved.questionIndex<QUICK_QUESTIONS.length?saved.questionIndex:1);}catch{}setAutoAnalysisLoaded(true);});return()=>{cancelled=true;};},[]);
+ useEffect(()=>{if(!autoAnalysisLoaded)return;void AsyncStorage.setItem(AUTO_ANALYSIS_KEY,JSON.stringify({enabled:autoAnalysisEnabled,schedules:autoAnalysisSchedules,questionIndex:autoAnalysisQuestionIndex}));},[autoAnalysisLoaded,autoAnalysisEnabled,autoAnalysisSchedules,autoAnalysisQuestionIndex]);
  useEffect(()=>{const now=Date.now();const expired=operations.filter(op=>op.status==='PENDING'&&op.expiresAt<=now);if(!expired.length)return;setOperations(current=>current.map(op=>op.status==='PENDING'&&op.expiresAt<=now?{...op,status:'IGNORED',statusAt:now,resolvedAt:now}:op));setMessages(current=>[...current,...expired.map(op=>({id:'opmsg-ignored-'+op.id,provider:'TS',model:'TypeScript',question:'',answer:'OPERACION IGNORADA\n'+op.signal+' CONSENSO '+op.consensus+'\\nENTRY - TP - SL '+(op.entry??'—')+' - '+(op.tp??'—')+' - '+(op.sl??'—'),ms:0,at:now,kind:'operation-ignored' as const,operationId:op.id}))]);},[operationTick]);
  async function refreshRealizedPnl(){
    if(pnlLoading)return;
@@ -272,9 +275,10 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
    tradeSubmittingRef.current=true;setTradeSubmitting(true);
    let transactionSocket:WebSocket|null=null;
    try{
-     const tick=await getCurrentTick(credentials,accessPoint,op.pair);
-     const digits=(value:number)=>{const text=String(value);const dot=text.indexOf('.');return dot<0?0:text.length-dot-1;};
-     const priceDigits=Math.max(digits(tick.bid),digits(tick.ask));
+     const [tick,conditions]=await Promise.all([getCurrentTick(credentials,accessPoint,op.pair),getInstrumentConditions(credentials,accessPoint,op.pair)]);
+     if(conditions.trade_mode==='trading_disabled')throw new Error('Exness tiene '+op.pair+' con trading deshabilitado. No se envió la orden. Verificá las condiciones del instrumento o esperá a que vuelva a estar habilitado.');
+     if(conditions.trade_mode==='close_only')throw new Error('Exness tiene '+op.pair+' en modo SOLO CIERRE. No se pueden abrir nuevas operaciones.');
+     const priceDigits=Number.isInteger(conditions.point_digits)&&Number(conditions.point_digits)>=0&&Number(conditions.point_digits)<=12?Number(conditions.point_digits):Math.max(String(tick.bid).split('.')[1]?.length??0,String(tick.ask).split('.')[1]?.length??0);
      const point=10**(-priceDigits);
      const roundPrice=(value:number)=>Number(value.toFixed(priceDigits));
      let entry=roundPrice(Number(op.entry));
@@ -289,8 +293,14 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
        if(op.signal==='SELL'&&entry<=tick.bid)entry=roundPrice(tick.bid+point);
      }
      if(entry<=0)throw new Error('No se pudo ajustar el ENTRY a una cotización válida de Exness.');
-     const stopLoss=op.sl==null?undefined:String(roundPrice(Number(op.sl)));
-     const takeProfit=op.tp==null?undefined:String(roundPrice(Number(op.tp)));
+     const stopLoss=op.sl==null?undefined:roundPrice(Number(op.sl)).toFixed(priceDigits);
+     const takeProfit=op.tp==null?undefined:roundPrice(Number(op.tp)).toFixed(priceDigits);
+     if(automatic){
+       if(stopLoss!==undefined&&(!Number.isFinite(Number(stopLoss))||Number(stopLoss)<=0))throw new Error('STOP LOSS inválido después de ajustar la precisión de '+op.pair+'.');
+       if(takeProfit!==undefined&&(!Number.isFinite(Number(takeProfit))||Number(takeProfit)<=0))throw new Error('TAKE PROFIT inválido después de ajustar la precisión de '+op.pair+'.');
+       if(op.signal==='BUY'&&((stopLoss!==undefined&&Number(stopLoss)>=entry)||(takeProfit!==undefined&&Number(takeProfit)<=entry)))throw new Error('Niveles BUY inválidos para '+op.pair+' después de redondear a '+priceDigits+' decimales.');
+       if(op.signal==='SELL'&&((stopLoss!==undefined&&Number(stopLoss)<=entry)||(takeProfit!==undefined&&Number(takeProfit)>=entry)))throw new Error('Niveles SELL inválidos para '+op.pair+' después de redondear a '+priceDigits+' decimales.');
+     }
      const bufferedTransactions:ExnessTransactionEvent[]=[];
      let expectedOperationId='';
      let resolveTransaction:((event:ExnessTransactionEvent|null)=>void)|null=null;
@@ -402,8 +412,8 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
    await copyText(text);
  }
 
- async function ask(scheduledItem?:ImportLog){
-   const q=scheduledItem?'Perform a fresh, independent technical analysis of '+scheduledItem.symbol+' '+scheduledItem.timeframe+' using only the latest fully closed candles and the current Exness quote. Return the required structured JSON consensus.':question.trim();if((!scheduledItem&&!q)||busy)return;
+ async function ask(scheduledItem?:ImportLog,scheduledQuestionIndex=autoAnalysisQuestionIndex){
+   const q=scheduledItem?QUICK_QUESTIONS[scheduledQuestionIndex]??QUICK_QUESTIONS[1]:question.trim();if((!scheduledItem&&!q)||busy)return;
    if(isImportQuestion(q)){setQuestion('');setMessages(current=>[...current,{id:'q-'+Date.now(),provider:'TS',model:'TypeScript',question:q,answer:buildImportAnswer(imports),ms:0,at:Date.now()}]);return;}
    const queue=scheduledItem?[scheduledItem]:(analysisQueue.length?analysisQueue:(analysisImport?[analysisImport]:[]));
    if(!queue.length){Alert.alert('ANÁLISIS','Seleccioná uno o varios pares/timeframes importados.');return;}
@@ -454,7 +464,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
          setAutoAnalysisSchedules(current=>current.map(x=>x.id===item.schedule.id?{...x,lastBoundary:item.boundary,lastStatus:'ANALIZANDO'}:x));
          if(!latest){setAutoAnalysisSchedules(current=>current.map(x=>x.id===item.schedule.id?{...x,lastRunAt:Date.now(),lastStatus:'ERROR · IMPORTACIÓN NO DISPONIBLE'}:x));continue;}
          try{
-           await ask(latest);
+           await ask(latest,autoAnalysisQuestionIndex);
            setAutoAnalysisSchedules(current=>current.map(x=>x.id===item.schedule.id?{...x,lastRunAt:Date.now(),lastStatus:'COMPLETADO'}:x));
          }catch(error){
            setAutoAnalysisSchedules(current=>current.map(x=>x.id===item.schedule.id?{...x,lastRunAt:Date.now(),lastStatus:'ERROR · '+(error instanceof Error?error.message:'Fallo de análisis').slice(0,90)}:x));
@@ -465,7 +475,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
    const timer=setInterval(()=>{void check();},2000);
    void check();
    return()=>clearInterval(timer);
- },[autoAnalysisLoaded,autoAnalysisEnabled,appIsActive,accessPoint,credentials.apiKey,credentials.secret,credentials.accountId,activeProviders.length,busy,autoAnalysisRunning,autoAnalysisSchedules,imports]);
+ },[autoAnalysisLoaded,autoAnalysisEnabled,autoAnalysisQuestionIndex,appIsActive,accessPoint,credentials.apiKey,credentials.secret,credentials.accountId,activeProviders.length,busy,autoAnalysisRunning,autoAnalysisSchedules,imports]);
 
  return <><ScrollView contentContainerStyle={n.content} onScrollBeginDrag={()=>{if(importPickerOpen)setImportPickerOpen(false);}}>
    <View style={n.neuralHeader}>
@@ -515,6 +525,7 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
     <View style={{flexDirection:'row',gap:6,flexWrap:'wrap'}}>
      {([{value:'CLOSE',label:'CADA CIERRE'},{value:'6H',label:'CADA 6 HORAS'},{value:'12H',label:'CADA 12 HORAS'}] as const).map(option=><Pressable key={option.value} onPress={()=>setScheduleFrequency(option.value)} style={{paddingHorizontal:10,paddingVertical:8,borderRadius:8,borderWidth:1,borderColor:scheduleFrequency===option.value?'#28d17c':'#3b4350',backgroundColor:scheduleFrequency===option.value?'rgba(40,209,124,0.12)':'#0f131a'}}><Text style={{color:scheduleFrequency===option.value?'#28d17c':'#dce1e9',fontSize:10,fontWeight:'900'}}>{option.label}</Text></Pressable>)}
     </View>
+    <Pressable onPress={chooseAutomaticQuestion} style={{minHeight:42,borderWidth:1,borderColor:'#28d17c',borderRadius:8,alignItems:'flex-start',justifyContent:'center',paddingHorizontal:12,backgroundColor:'#0f131a'}}><Text style={{color:'#28d17c',fontSize:10,fontWeight:'900'}}>PREGUNTA AUTOMÁTICA · IDEA {autoAnalysisQuestionIndex+1}</Text><Text numberOfLines={2} style={{color:'#dce1e9',fontSize:11,marginTop:4}}>{QUICK_QUESTIONS[autoAnalysisQuestionIndex]}</Text></Pressable>
     <Pressable onPress={()=>{setImportPickerMode('schedule');setSelectedImportIds([]);setImportPickerOpen(true);}} style={{minHeight:42,borderWidth:1,borderColor:'#3b4350',borderRadius:8,alignItems:'center',justifyContent:'center',backgroundColor:'#0f131a'}}><Text style={{color:'#fff',fontSize:11,fontWeight:'900'}}>+ AGREGAR PARES Y TIMEFRAMES</Text></Pressable>
     {autoAnalysisSchedules.length===0?<Text style={n.empty}>Todavía no hay análisis programados.</Text>:autoAnalysisSchedules.map(schedule=><View key={schedule.id} style={{flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:'#303744',borderRadius:9,padding:10,backgroundColor:'#0f131a'}}>
       <View style={{flex:1,gap:3}}><Text style={{color:'#fff',fontWeight:'900',fontSize:12}}>{schedule.symbol} · {schedule.timeframe}</Text><Text style={{color:'#9da6b5',fontSize:10}}>{schedule.frequency==='CLOSE'?'Cada cierre de vela':(schedule.frequency==='6H'?'Frecuencia solicitada 6H':'Frecuencia solicitada 12H')+' · '+scheduleIntervalLabel(scheduleIntervalMs(schedule))} · {schedule.lastRunAt?safeDate(schedule.lastRunAt):'Pendiente de primera ejecución'}</Text><Text style={{color:schedule.lastStatus.startsWith('ERROR')?'#e05252':'#9da6b5',fontSize:10}}>{schedule.lastStatus}</Text></View>
@@ -611,9 +622,9 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
  <Modal visible={suggestionsOpen} transparent animationType="fade" onRequestClose={()=>setSuggestionsOpen(false)}>
   <View style={n.popupBackdrop}>
    <View style={n.popupCard}>
-    <View style={n.popupHeader}><Text style={n.popupTitle}>IDEAS</Text><Pressable onPress={()=>setSuggestionsOpen(false)} style={n.popupClose}><Text style={n.popupCloseText}>✕</Text></Pressable></View>
+    <View style={n.popupHeader}><Text style={n.popupTitle}>{suggestionsMode==='automatic'?'PREGUNTA DEL ANÁLISIS AUTOMÁTICO':'IDEAS'}</Text><Pressable onPress={()=>setSuggestionsOpen(false)} style={n.popupClose}><Text style={n.popupCloseText}>✕</Text></Pressable></View>
     <ScrollView style={n.popupScroll} contentContainerStyle={n.popupContent}>
-     {QUICK_QUESTIONS.map((item,index)=><Pressable key={item} onPress={()=>{setQuestion(item);setSuggestionsOpen(false);}} style={n.suggestionRow}><Text style={n.suggestionNumber}>{index+1}</Text><Text style={n.suggestionText}>{item}</Text></Pressable>)}
+     {QUICK_QUESTIONS.map((item,index)=><Pressable key={item} onPress={()=>{if(suggestionsMode==='automatic')setAutoAnalysisQuestionIndex(index);else setQuestion(item);setSuggestionsOpen(false);}} style={n.suggestionRow}><Text style={n.suggestionNumber}>{index+1}</Text><Text style={n.suggestionText}>{item}</Text></Pressable>)}
     </ScrollView>
    </View>
   </View>
