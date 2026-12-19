@@ -403,8 +403,10 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
    if(!scheduledItem)setQuestion('');setBusy(true);
    try{for(let queueIndex=0;queueIndex<queue.length;queueIndex++){
      if(analysisRunRef.current!==runId)break;
-     let importItem=queue[queueIndex];let liveTick:ExnessTick|null=null;
-     if(scheduledItem){importItem=await refreshImportForAnalysis(importItem);liveTick=await getCurrentTick(credentials,accessPoint,importItem.symbol);if(Date.now()-liveTick.at.getTime()>15000)throw new Error(importItem.symbol+': la cotización recibida está desactualizada.');if(!(liveTick.bid>0&&liveTick.ask>=liveTick.bid))throw new Error(importItem.symbol+': cotización Bid/Ask inválida.');}
+     let importItem=await refreshImportForAnalysis(queue[queueIndex]);
+     const liveTick:ExnessTick=await getCurrentTick(credentials,accessPoint,importItem.symbol);
+     if(Date.now()-liveTick.at.getTime()>15000)throw new Error(importItem.symbol+': la cotización recibida está desactualizada.');
+     if(!(liveTick.bid>0&&liveTick.ask>=liveTick.bid))throw new Error(importItem.symbol+': cotización Bid/Ask inválida.');
      const market=await marketContext(importItem,liveTick);
      if(analysisRunRef.current!==runId)break;
      const prompt='SYSTEM INSTRUCTIONS:\\n'+instructions+'\\n\\nUSER QUESTION:\\n'+q+market+'\\n\\nFollow the system instructions exactly. Analyze ONLY the selected imported market data for '+importItem.symbol+' '+importItem.timeframe+'. Use only fully closed candles. Treat the supplied Bid/Ask as the latest executable quote, distinguish BUY at Ask from SELL at Bid, and do not propose an ENTRY that has already been crossed. Do not mix this analysis with another pair or timeframe. Do not invent market data that is not included in the selected data.';
