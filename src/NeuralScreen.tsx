@@ -277,8 +277,8 @@ export default function NeuralScreen({providers,runner,accountId,credentials,acc
      if(automatic){
        if(op.signal==='BUY'&&tick.ask<=entry)throw new Error('Señal vencida: el precio Ask ya alcanzó o atravesó el ENTRY BUY. Se canceló la apertura automática.');
        if(op.signal==='SELL'&&tick.bid>=entry)throw new Error('Señal vencida: el precio Bid ya alcanzó o atravesó el ENTRY SELL. Se canceló la apertura automática.');
-       if(op.signal==='BUY'&&((op.sl!==null&&op.sl>=entry)||(op.tp!==null&&op.tp<=entry)))throw new Error('TP/SL inválidos para una entrada BUY.');
-       if(op.signal==='SELL'&&((op.sl!==null&&op.sl<=entry)||(op.tp!==null&&op.tp>=entry)))throw new Error('TP/SL inválidos para una entrada SELL.');
+       if(op.signal==='BUY'&&((op.sl!==null&&(op.sl>=entry||op.sl>=tick.bid))||(op.tp!==null&&(op.tp<=entry||op.tp<=tick.bid))))throw new Error('TP/SL BUY inválidos o ya alcanzados respecto del precio actual.');
+       if(op.signal==='SELL'&&((op.sl!==null&&(op.sl<=entry||op.sl<=tick.ask))||(op.tp!==null&&(op.tp>=entry||op.tp>=tick.ask))))throw new Error('TP/SL SELL inválidos o ya alcanzados respecto del precio actual.');
      }else{
        if(op.signal==='BUY'&&entry>=tick.ask)entry=roundPrice(tick.ask-point);
        if(op.signal==='SELL'&&entry<=tick.bid)entry=roundPrice(tick.bid+point);
