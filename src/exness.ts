@@ -923,6 +923,7 @@ export async function openExnessAccountStream(
 
 export type ExnessInstrumentConditions = {
   instrument?: string;
+  trade_mode?: 'full' | 'close_only' | 'trading_disabled' | string;
   category?: string;
   description?: string;
   international_name?: string;
